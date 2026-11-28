@@ -426,9 +426,9 @@ async function activatePushNotifications(){
 async function requestOwnerAlerts(){if(role==='dueno'&&'Notification' in window&&Notification.permission==='granted')return;}
 function armAlertAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC&&!alertAudioContext){alertAudioContext=new AC()}if(alertAudioContext&&alertAudioContext.state==='suspended')alertAudioContext.resume()}catch(_){}}
 document.addEventListener('pointerdown',armAlertAudio,{once:true});
-function alertNewOrder(ev){const p=ev.payload||{};const msg='Nuevo pedido #'+p.orderId+' · '+(p.rest||'Tu negocio')+' · '+fmt(p.total||0);try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!alertAudioContext)alertAudioContext=new AC();if(alertAudioContext.state==='suspended')alertAudioContext.resume();const osc=alertAudioContext.createOscillator(),gain=alertAudioContext.createGain();osc.connect(gain);gain.connect(alertAudioContext.destination);osc.frequency.value=880;gain.gain.value=.16;osc.start();osc.stop(alertAudioContext.currentTime+.45)}}catch(_){}if(navigator.vibrate)navigator.vibrate([350,150,350,150,600]);if('Notification' in window&&Notification.permission==='granted'){try{new Notification('FoodTrack · Pedido nuevo',{body:msg,icon:'./icon-192.png',tag:'foodtrack-order-'+p.orderId})}catch(_){}}toast('🔔 '+msg,'ok');}
+function alertNewOrder(ev){const p=ev.payload||{};const msg='Nuevo pedido #'+p.orderId+' · '+(p.rest||'Tu negocio')+' · '+fmt(p.total||0);try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!alertAudioContext)alertAudioContext=new AC();if(alertAudioContext.state==='suspended')alertAudioContext.resume();const osc=alertAudioContext.createOscillator(),gain=alertAudioContext.createGain();osc.connect(gain);gain.connect(alertAudioContext.destination);osc.frequency.value=880;gain.gain.value=.16;osc.start();osc.stop(alertAudioContext.currentTime+.45)}}catch(_){}if(navigator.vibrate)navigator.vibrate([350,150,350,150,600]);if('Notification' in window&&Notification.permission==='granted'){try{new Notification(p.alertKind==='reservation'?'FoodTrack · Reservación próxima':'FoodTrack · Pedido nuevo',{body:msg,icon:'./icon-192.png',tag:'foodtrack-order-'+p.orderId})}catch(_){}}toast('🔔 '+msg,'ok');}
 async function primePrivateEvents(){try{const events=await api('/api/events?after=0');for(const ev of events)lastEventId=Math.max(lastEventId,Number(ev.id)||0)}catch(_){}}
-async function pollPrivateEvents(){if(!API_TOKEN)return;try{const events=await api('/api/events?after='+lastEventId);for(const ev of events){lastEventId=Math.max(lastEventId,Number(ev.id)||0);if(ev.event_type==='new_order'&&role==='dueno'){alertNewOrder(ev);const state=await api('/api/state');if(Array.isArray(state.orders))orders=state.orders;if(Array.isArray(state.restaurants))restaurants=state.restaurants;renderOwnerOrders()}if((ev.event_type==='driver_assigned'||ev.event_type==='delivery_completed')&&role==='dueno'){const p=ev.payload||{};addNotif(ev.event_type==='driver_assigned'?`🛵 Repartidor asignado al pedido #${p.orderId}: ${p.driverName||'Repartidor'}.`:`✅ Pedido #${p.orderId} entregado.`);const state=await api('/api/state');if(Array.isArray(state.orders))orders=state.orders;renderOwnerOrders()}if(ev.event_type==='order_status'&&role==='cliente'){const p=ev.payload||{},o=orders.find(x=>String(x.id)===String(p.orderId));if(o)o.status=p.status;playNewOrderTone();if(navigator.vibrate)navigator.vibrate([220,100,220]);addNotif('🔔 <b>Pedido #'+p.orderId+':</b> '+p.message);renderMyOrders();toast(p.message,'ok')}}}catch(e){console.warn('No se pudieron consultar notificaciones',e)}}
+async function pollPrivateEvents(){if(!API_TOKEN)return;try{const events=await api('/api/events?after='+lastEventId);for(const ev of events){lastEventId=Math.max(lastEventId,Number(ev.id)||0);if(ev.event_type==='new_order'&&role==='dueno'){const state=await api('/api/state');if(Array.isArray(state.orders))orders=state.orders;if(Array.isArray(state.restaurants))restaurants=state.restaurants;const pending=orders.find(o=>String(o.id)===String((ev.payload||{}).orderId));if(pending&&pending.status==='recibido')alertNewOrder(ev);renderOwnerOrders()}if((ev.event_type==='driver_assigned'||ev.event_type==='delivery_completed')&&role==='dueno'){const p=ev.payload||{};addNotif(ev.event_type==='driver_assigned'?`🛵 Repartidor asignado al pedido #${p.orderId}: ${p.driverName||'Repartidor'}.`:`✅ Pedido #${p.orderId} entregado.`);const state=await api('/api/state');if(Array.isArray(state.orders))orders=state.orders;renderOwnerOrders()}if(ev.event_type==='order_status'&&role==='cliente'){const p=ev.payload||{},o=orders.find(x=>String(x.id)===String(p.orderId));if(o)o.status=p.status;playNewOrderTone();if(navigator.vibrate)navigator.vibrate([220,100,220]);addNotif('🔔 <b>Pedido #'+p.orderId+':</b> '+p.message);renderMyOrders();toast(p.message,'ok')}}}catch(e){console.warn('No se pudieron consultar notificaciones',e)}}
 
 
 /* REPARTIDOR */
@@ -672,7 +672,14 @@ function orderTimeLabel(o){
   return '⚡ Lo antes posible · listo estimado '+(o.readyAt?new Date(o.readyAt).toLocaleTimeString(): 'según preparación');
 }
 function renderOwnerOrders(){
-  const r=selectedOwnerRestaurant(),mine=r?orders.filter(o=>String(o.restId)===String(r.id)&&!['entregado','cancelado'].includes(o.status)):[];
+  const now=Date.now(), maxAge=3*60*60*1000;
+  const r=selectedOwnerRestaurant(),mine=r?orders.filter(o=>{
+    if(String(o.restId)!==String(r.id)||['entregado','cancelado'].includes(o.status))return false;
+    // Las reservaciones futuras no caducan por antigüedad de creación. Un pedido normal
+    // pendiente deja de ocupar la bandeja activa al cumplir 3 horas; el historial no se borra.
+    if(o.status==='recibido'&&!o.scheduledFor){const created=new Date(o.createdAt||o.t||0).getTime();if(Number.isFinite(created)&&created>0&&now-created>maxAge)return false;}
+    return true;
+  }):[];
   $('ownerOrders').innerHTML=mine.length?mine.map(o=>`<p style="padding:10px 0;border-bottom:1px solid #eee;font-size:.9rem"><b>#${o.id}</b> · ${o.client} · ${o.phone} · ${fmt(o.total)} · <b>${o.pay}</b> · <span class="status st-${o.status}">${stTxt[o.status]||o.status}</span><br><b style="color:#b34c20">${orderTimeLabel(o)}</b>${o.deliveryEtaAt?`<br><span class="mut">Entrega domicilio estimada: ${new Date(o.deliveryEtaAt).toLocaleTimeString()}</span>`:''}<br><span class="mut" style="font-size:.82rem">${(o.items||[]).map(i=>i.q+'× '+i.n+' ('+i.l+')').join(', ')} → ${o.addr}</span><br>${o.status==='recibido'?`<button class="btn small warn" onclick="setStatus(${o.id},'preparacion')">Aceptar y preparar 🍳</button> <button class="btn small bad" onclick="cancelOrder(${o.id})">Rechazar ✕</button>`:''}${o.status==='preparacion'?`<button class="btn small blu" onclick="setStatus(${o.id},'listo')">Marcar listo ✅</button>`:''}${o.status==='listo'?'<span class="mut">Esperando repartidor…</span>':''}${o.status==='aceptado'?`<span class="mut">Repartidor asignado: ${o.driverName||'en camino'} · entrega en curso</span>`:''}</p>`).join(''):'<p class="mut">No hay pedidos nuevos.</p>';
 }
 renderRests = function(){
@@ -695,10 +702,14 @@ function playNewOrderTone(){
 function playTestAlert(){playNewOrderTone();if(navigator.vibrate)navigator.vibrate([500,180,500,180,900]);}
 function initAlertControls(){const t=$('alertTone');if(t)t.value=alertToneName();const v=$('alertVolume');if(v)v.value=Math.round(alertVolumeLevel()*100);}
 function alertNewOrder(ev){
-  const p=ev.payload||{},scheduled=p.scheduledFor?` · Solicitado para ${new Date(p.scheduledFor).toLocaleString()}`:' · Lo antes posible';
-  const msg=`Nuevo pedido #${p.orderId} · ${p.rest||'Tu negocio'} · ${fmt(p.total||0)}${scheduled}`;
+  const p=ev.payload||{};
+  // Protección adicional si el navegador estuvo desconectado: los pedidos normales
+  // pendientes de más de 3 horas no deben sonar al recuperar conexión.
+  if(!p.scheduledFor){const created=new Date(p.createdAt||ev.created_at||0).getTime();if(!Number.isFinite(created)||Date.now()-created>3*60*60*1000)return;}
+  const scheduled=p.scheduledFor?` · Reservación para ${new Date(p.scheduledFor).toLocaleString()}`:' · Lo antes posible';
+  const msg=`${p.alertKind==='reservation'?'Reservación próxima':'Nuevo pedido'} #${p.orderId} · ${p.rest||'Tu negocio'} · ${fmt(p.total||0)}${scheduled}`;
   playNewOrderTone();if(navigator.vibrate)navigator.vibrate([350,150,350,150,600]);
-  if('Notification'in window&&Notification.permission==='granted'){try{new Notification('FoodTrack · Pedido nuevo',{body:msg,icon:'./icon-192.png',tag:'foodtrack-order-'+p.orderId});}catch(_){}}
+  if('Notification'in window&&Notification.permission==='granted'){try{new Notification(p.alertKind==='reservation'?'FoodTrack · Reservación próxima':'FoodTrack · Pedido nuevo',{body:msg,icon:'./icon-192.png',tag:'foodtrack-order-'+p.orderId});}catch(_){}}
   toast('🔔 '+msg,'ok');
 }
 async function renderAdminBilling(){

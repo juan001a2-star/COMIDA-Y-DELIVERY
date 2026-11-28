@@ -402,9 +402,12 @@ app.post('/api/orders', auth, async (req, res) => {
     const payment=String(o.pay||'');if(!['Efectivo','Verifone (tarjeta en la entrega)'].includes(payment))return res.status(400).json({error:'Método de pago no válido.'});
     const saved = { id:Date.now()+Math.floor(Math.random()*1000), rest:business.name, restId:business.id, client:clean(req.auth.name)||'Cliente', phone:req.auth.phone, addr:clean(o.addr), pay:payment, items:verifiedItems, total:Number(verifiedTotal.toFixed(2)), customerId:Number(req.auth.id), ownerId:Number(business.ownerId), status:'recibido', scheduledFor:scheduled?scheduled.toISOString():null, prepMinutes, deliveryMinutes, readyAt, deliveryEtaAt, createdAt:now.toISOString() };
     await pool.query("UPDATE app_state SET payload=jsonb_set(payload,'{orders}',COALESCE(payload->'orders','[]'::jsonb) || $1::jsonb,true),updated_at=NOW() WHERE id=1", [JSON.stringify([saved])]);
-    await pool.query('INSERT INTO app_events(user_id,event_type,payload) VALUES($1,$2,$3::jsonb)', [business.ownerId, 'new_order', JSON.stringify({orderId:saved.id,rest:business.name,total:saved.total,createdAt:saved.createdAt,scheduledFor:saved.scheduledFor,readyAt:saved.readyAt,deliveryEtaAt:saved.deliveryEtaAt})]);
-    try { await sendPushToUser(business.ownerId, 'FoodTrack · Pedido nuevo', `Nuevo pedido #${saved.id} en ${business.name}. ${scheduled?'Solicitado para '+formatBusinessTime(scheduled):'Lo antes posible'}.`, { type:'new_order', orderId:saved.id, restId:saved.restId, url:'/', tag:`foodtrack-order-${saved.id}` }); }
-    catch (pushError) { console.error('No se pudo enviar push al dueño:', pushError.message); }
+    // Los pedidos normales avisan al instante. Las reservaciones esperan al recordatorio cercano a su hora.
+    if (!scheduled) {
+      await pool.query('INSERT INTO app_events(user_id,event_type,payload) VALUES($1,$2,$3::jsonb)', [business.ownerId, 'new_order', JSON.stringify({orderId:saved.id,rest:business.name,total:saved.total,createdAt:saved.createdAt,scheduledFor:null,readyAt:saved.readyAt,deliveryEtaAt:saved.deliveryEtaAt,alertKind:'normal'})]);
+      try { await sendPushToUser(business.ownerId, 'FoodTrack · Pedido nuevo', `Nuevo pedido #${saved.id} en ${business.name}. Lo antes posible.`, { type:'new_order', orderId:saved.id, restId:saved.restId, url:'/', tag:`foodtrack-order-${saved.id}` }); }
+      catch (pushError) { console.error('No se pudo enviar push al dueño:', pushError.message); }
+    }
     res.status(201).json(saved);
   } catch (e) { console.error(e); res.status(500).json({ error: 'No se pudo registrar el pedido.' }); }
 });
@@ -544,4 +547,52 @@ app.put('/api/state', auth, async (req, res) => {
   finally {client.release();}
 });
 app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-initDb().then(() => app.listen(PORT, () => console.log(`FoodTrack Pro escuchando en ${PORT}`))).catch(e => { console.error('Error iniciando PostgreSQL:', e); process.exit(1); });
+
+// Recordatorio de reservaciones: alerta una sola vez, 30 minutos antes (o si el servidor
+// estuvo desconectado, hasta 2 horas después de la hora prevista). Se guarda en app_state.
+let reservationReminderRunning = false;
+async function processReservationReminders() {
+  if (reservationReminderRunning) return;
+  reservationReminderRunning = true;
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const q = await c.query('SELECT payload FROM app_state WHERE id=1 FOR UPDATE');
+    const state = q.rows[0]?.payload || {};
+    const now = Date.now();
+    const orders = Array.isArray(state.orders) ? state.orders : [];
+    const due = [];
+    for (const order of orders) {
+      if (!order.scheduledFor || order.status !== 'recibido' || order.scheduledAlertSentAt) continue;
+      const scheduledAt = new Date(order.scheduledFor).getTime();
+      if (!Number.isFinite(scheduledAt)) continue;
+      const delta = scheduledAt - now;
+      if (delta <= 30 * 60 * 1000 && delta >= -2 * 60 * 60 * 1000) {
+        order.scheduledAlertSentAt = new Date(now).toISOString();
+        due.push({ orderId: order.id, ownerId: order.ownerId, restId: order.restId, rest: order.rest, total: order.total, scheduledFor: order.scheduledFor, createdAt: order.createdAt });
+      }
+    }
+    if (due.length) {
+      await c.query('UPDATE app_state SET payload=$1::jsonb,updated_at=NOW() WHERE id=1', [JSON.stringify(state)]);
+      for (const item of due) {
+        if (!item.ownerId) continue;
+        await c.query('INSERT INTO app_events(user_id,event_type,payload) VALUES($1,$2,$3::jsonb)', [item.ownerId, 'new_order', JSON.stringify({ ...item, alertKind:'reservation' })]);
+      }
+    }
+    await c.query('COMMIT');
+    for (const item of due) {
+      if (!item.ownerId) continue;
+      try {
+        await sendPushToUser(item.ownerId, 'FoodTrack · Reservación próxima', `Reservación #${item.orderId} en ${item.rest}. Preparar para ${formatBusinessTime(new Date(item.scheduledFor))}.`, { type:'new_order', orderId:item.orderId, restId:item.restId, url:'/', tag:`foodtrack-reservation-${item.orderId}` });
+      } catch (e) { console.error('No se pudo enviar aviso de reservación:', e.message); }
+    }
+  } catch (e) {
+    await c.query('ROLLBACK');
+    console.error('Error procesando recordatorios de reservaciones:', e);
+  } finally { c.release(); reservationReminderRunning = false; }
+}
+initDb().then(() => {
+  app.listen(PORT, () => console.log(`FoodTrack Pro escuchando en ${PORT}`));
+  processReservationReminders();
+  setInterval(processReservationReminders, 30 * 1000);
+}).catch(e => { console.error('Error iniciando PostgreSQL:', e); process.exit(1); });

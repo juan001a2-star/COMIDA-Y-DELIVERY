@@ -1,0 +1,30 @@
+FoodTrack Pro v4.3 — Notificaciones inteligentes de pedidos y reservaciones
+
+Base: v4.2. Esta actualización conserva los archivos y funcionalidades anteriores.
+
+1. Pedido normal (sin scheduledFor)
+   - Genera aviso inmediato al crearse.
+   - Si sigue en estado recibido y supera 3 horas desde createdAt, deja de aparecer en la bandeja activa del dueño.
+   - Si el navegador recupera tarde un evento antiguo, el cliente no reproduce sonido para pedidos normales de más de 3 horas.
+   - No se elimina el pedido ni su registro histórico.
+
+2. Reservación (con scheduledFor)
+   - No genera notificación inmediata al crearla.
+   - El servidor revisa las reservaciones cada 30 segundos.
+   - Genera una única alerta 30 minutos antes de scheduledFor.
+   - Si el servidor estuvo temporalmente apagado, todavía puede emitir el aviso hasta 2 horas después de la hora programada.
+   - La marca scheduledAlertSentAt se guarda dentro del pedido en app_state para evitar avisos duplicados después de reinicios.
+   - La reservación no caduca por haber sido creada días antes.
+
+3. Sólo se alerta si el pedido continúa en estado recibido.
+   - Al procesar el evento, el navegador actualiza el estado desde el servidor y verifica que siga pendiente antes de sonar.
+   - Los pedidos aceptados, rechazados/cancelados o entregados no vuelven a activar la alerta de pedido nuevo.
+
+4. Integridad y despliegue
+   - No se ejecutan migraciones destructivas.
+   - No se modifican DATABASE_URL, JWT_SECRET ni las tablas existentes.
+   - No se borran pedidos antiguos.
+   - Service Worker actualizado para que los dispositivos descarguen la nueva versión.
+   - El paquete no está desplegado en Render; debe probarse primero en el servicio existente conservando la misma base de datos.
+
+Regla elegida: aviso de reservación 30 minutos antes de la hora solicitada.

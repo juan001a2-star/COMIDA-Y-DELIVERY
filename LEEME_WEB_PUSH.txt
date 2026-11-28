@@ -1,0 +1,32 @@
+FOODTRACK PRO 4.0 — ALERTAS WEB PUSH, SONIDO Y VIBRACIÓN
+=======================================================
+
+VARIABLES QUE DEBEN ESTAR EN EL SERVICIO WEB DE RENDER
+- WEB_PUSH_PUBLIC_KEY
+- WEB_PUSH_PRIVATE_KEY
+- WEB_PUSH_SUBJECT (por ejemplo, mailto:tu-correo-real@example.com)
+
+La clave privada debe permanecer solamente como variable secreta de Render. No la subas a GitHub ni la compartas en capturas o mensajes. Si ya configuraste estas variables, consérvalas.
+
+ACTIVAR ALERTAS EN CADA DISPOSITIVO
+1. Entra en FoodTrack desde la dirección HTTPS del servicio.
+2. Inicia sesión como dueño o cliente.
+3. Pulsa “Activar avisos” y permite las notificaciones.
+4. En el panel del dueño, selecciona el tono y pulsa “Probar sonido”.
+5. Repite la activación en cada navegador o dispositivo que quieras usar.
+
+QUÉ DEBE OCURRIR
+- Un pedido nuevo genera aviso privado para el dueño de ese negocio.
+- El cliente recibe avisos cuando el negocio acepta el pedido, lo marca listo o lo cancela. También recibe avisos al asignarse un repartidor y al confirmarse la entrega.
+- El dueño recibe avisos cuando un repartidor acepta o completa una entrega.
+- El Service Worker presenta notificaciones Push y solicita vibración si la plataforma lo permite.
+
+LIMITACIONES DEL DISPOSITIVO
+- El volumen final lo controla el dispositivo, el navegador y el sistema operativo. La aplicación no puede superar ese volumen.
+- La vibración no está soportada por todos los navegadores, especialmente en algunos equipos de escritorio.
+- El sonido personalizado de la página funciona cuando FoodTrack está abierto y el navegador permite reproducir audio.
+- Las notificaciones en segundo plano dependen del permiso, del navegador, del sistema operativo y de que el servicio Push esté correctamente configurado.
+- En iPhone/iPad, el soporte de Web Push depende de la versión de iOS/iPadOS y de que la aplicación esté instalada en la pantalla de inicio.
+
+PRUEBA RECOMENDADA
+Usa dos dispositivos: inicia sesión como dueño en uno y como cliente en otro. Activa avisos en ambos. Crea un pedido de prueba; comprueba el aviso al dueño, acepta el pedido, márcalo listo, inicia sesión como repartidor en un tercer dispositivo o cambia de cuenta para aceptar y completar la entrega. Comprueba los avisos de estado del cliente.

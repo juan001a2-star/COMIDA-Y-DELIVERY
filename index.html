@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodTrack Pro — Plataforma de delivery</title>
+<style>
+:root{--p:#ff6b35;--p2:#ff8c5a;--bg:#f6f7fb;--card:#fff;--tx:#222;--mut:#888;--ok:#2ecc71;--warn:#f1c40f;--bad:#e74c3c;--blu:#3498db}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(135deg,var(--p),#ff3d00);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:50}
+header h1{font-size:1.3rem}
+.roles{display:flex;gap:8px;flex-wrap:wrap}
+.role-btn{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;padding:8px 16px;border-radius:20px;cursor:pointer;font-size:.9rem;transition:.2s}
+.role-btn.active,.role-btn:hover{background:#fff;color:var(--p)}
+main{max-width:1100px;margin:20px auto;padding:0 15px}
+.bell{position:relative;cursor:pointer;font-size:1.3rem;background:none;border:none;color:#fff}
+.badge{position:absolute;top:-6px;right:-8px;background:#fff;color:var(--p);border-radius:50%;font-size:.7rem;padding:2px 6px;font-weight:bold;display:none}
+.view{display:none;animation:fade .3s}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:15px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.07);overflow:hidden;transition:.2s;cursor:pointer}
+.card:hover{transform:translateY(-4px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.card img{width:100%;height:130px;object-fit:cover}
+.card-body{padding:14px}
+.card-body h3{font-size:1.05rem;margin-bottom:4px}
+.tag{display:inline-block;font-size:.72rem;padding:3px 10px;border-radius:12px;background:#ffe9e0;color:var(--p);margin:2px 3px 2px 0}
+.mut{color:var(--mut);font-size:.85rem}
+.price{color:var(--p);font-weight:bold}
+.btn{background:var(--p);color:#fff;border:none;padding:10px 22px;border-radius:24px;cursor:pointer;font-size:.92rem;font-weight:600;transition:.2s}
+.btn:hover{background:#e04f15}
+.btn.ghost{background:#eee;color:var(--tx)}
+.btn.small{padding:6px 12px;font-size:.78rem}
+.btn.ok{background:var(--ok)}.btn.warn{background:var(--warn);color:#333}.btn.blu{background:var(--blu)}.btn.bad{background:var(--bad)}
+.panel{background:var(--card);border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:16px}
+input,textarea,select{width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:10px;font-size:.9rem;margin-bottom:8px}
+#cart{position:fixed;bottom:20px;right:20px;z-index:60}
+.cart-bar{background:var(--tx);color:#fff;border-radius:30px;padding:12px 24px;cursor:pointer;font-weight:bold;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;overflow:auto;padding:30px 12px}
+.modal.open{display:flex;align-items:flex-start;justify-content:center}
+.modal-box{background:#fff;border-radius:16px;max-width:640px;width:100%;padding:22px;position:relative}
+.close{position:absolute;top:12px;right:16px;background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--mut)}
+.toast{position:fixed;top:70px;right:16px;background:var(--tx);color:#fff;padding:13px 20px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:300;animation:slideIn .35s;max-width:320px;font-size:.9rem}
+.toast b{color:var(--p2)}
+.toast.ok{background:var(--ok)}.toast.warn{background:var(--warn);color:#333}
+@keyframes slideIn{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+.status{font-size:.75rem;padding:3px 10px;border-radius:10px;font-weight:bold}
+.st-recibido{background:#fdeaea;color:var(--bad)}.st-preparacion{background:#fef6e0;color:#b8860b}.st-listo{background:#e8f4fd;color:var(--blu)}.st-entregado{background:#e8f9ef;color:#27ae60}.st-disponible{background:#e8f4fd;color:var(--blu)}.st-aceptado{background:#fef6e0;color:#b8860b}
+.menu-item{padding:10px 0;border-bottom:1px solid #f0f0f0}
+.menu-item .top{display:flex;justify-content:space-between;align-items:flex-start}
+.menu-item .info{flex:1;padding-right:10px}
+.opt{display:flex;justify-content:space-between;align-items:center;background:#fafafa;border-radius:10px;padding:6px 10px;margin-top:6px;font-size:.85rem}
+h2{font-size:1.15rem;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hist{color:var(--p);background:none;border:none;cursor:pointer;font-size:.82rem}
+.user-chip{background:rgba(255,255,255,.25);border-radius:20px;padding:6px 14px;font-size:.82rem;cursor:pointer}
+@media(max-width:600px){.grid{grid-template-columns:1fr 1fr}.card img{height:90px}}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff6b35">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+:root{--p:#f06432;--p2:#ff9a62;--bg:#f4f6fa;--tx:#172033;--mut:#718096;--ok:#16a36a;--card:#fff}
+body{background:radial-gradient(circle at 10% 0%,#fff2eb 0,transparent 28%),var(--bg);line-height:1.45}
+header{background:rgba(22,32,51,.97);backdrop-filter:blur(12px);padding:15px max(18px,calc((100% - 1160px)/2));box-shadow:0 8px 24px #17203320}
+header h1{font-size:1.45rem;letter-spacing:-.5px}.role-btn{border-radius:12px;padding:9px 12px}.role-btn.active{color:var(--tx);font-weight:700}
+main{max-width:1160px;margin:28px auto}.hero{background:linear-gradient(120deg,#202d45,#394d69);color:white;padding:28px 32px;border-radius:22px;display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;overflow:hidden;box-shadow:0 14px 34px #17203320}.hero h2{font-size:1.65rem;margin:5px 0}.hero p{color:#dce4ef}.eyebrow{font-size:.7rem;letter-spacing:2px;color:#ffb18c;font-weight:800}.hero-mark{font-size:5rem;filter:drop-shadow(0 8px 10px #0004)}.toolbar{display:grid;grid-template-columns:1fr 220px;gap:10px;margin-bottom:22px}.toolbar input,.toolbar select{margin:0;background:#fff}.card{border-radius:18px;box-shadow:0 5px 18px #1720330c;border:1px solid #e9edf3}.card:hover{transform:translateY(-5px);box-shadow:0 14px 28px #17203318}.card img{height:165px}.card-body{padding:17px}.panel{border-radius:18px;box-shadow:0 5px 20px #1720330c;border:1px solid #e9edf3;padding:21px}.btn{border-radius:12px;background:linear-gradient(135deg,#f06432,#ff874e);box-shadow:0 4px 10px #f0643228}.btn.ghost{box-shadow:none}.modal-box{border-radius:20px;box-shadow:0 20px 60px #0003}.status{border-radius:7px}.gps-box{background:#f2f5f9;padding:12px;border-radius:12px;margin-top:12px;word-break:break-word}.user-chip{background:#ffffff20}.menu-item{padding:13px 0}.toast{border-radius:14px}
+@media(max-width:700px){header{padding:12px}.roles{width:100%}.role-btn{font-size:.76rem;padding:7px 9px}main{margin:16px auto}.hero{padding:22px}.hero h2{font-size:1.25rem}.hero-mark{font-size:3rem}.toolbar{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.card img{height:110px}.card-body{padding:11px}}
+.dish-photo{display:block;width:100%;height:104px;max-height:18vh;object-fit:contain;object-position:center;background:#f7f8fb;border-radius:10px;margin:6px 0;cursor:zoom-in}.menu-item{background:var(--menu-card,#fff);border-radius:14px;padding:10px;margin:8px 0}.dish-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:18px}.dish-lightbox.open{display:flex}.dish-lightbox img{max-width:96vw;max-height:88vh;object-fit:contain}.dish-lightbox button{position:absolute;top:18px;right:18px;background:#fff;color:#111;border:0;border-radius:50%;width:42px;height:42px;font-size:24px}.theme-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.theme-tools input{width:58px;height:38px;padding:3px}.qr-card{display:inline-flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border:1px solid #e8edf3;border-radius:14px;background:#fff;margin:6px;max-width:180px}.qr-card img{width:150px;height:150px;object-fit:contain}.activation-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hours-row{background:#f7f8fb;padding:8px;border-radius:10px}.hours-row input{margin:4px 0 0;padding:8px;font-size:.86rem}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍔 FoodTrack Pro</h1>
+  <div class="roles">
+    <button class="bell" id="bellBtn" onclick="toggleNotifs()" style="display:none">🔔<span class="badge" id="badge">0</span></button>
+    <button class="role-btn" id="pushBtn" onclick="activatePushNotifications()" style="display:none">🔔 Activar avisos</button>
+    <span class="user-chip" id="userChip" onclick="openReg()">Iniciar sesión</span>
+    <button class="role-btn" id="profileBtn" onclick="openProfile()" style="display:none">Mi perfil</button>
+    <button class="role-btn" id="logoutBtn" onclick="logoutAccount()" style="display:none">Cerrar sesión</button>
+    <select id="languageSelect" aria-label="Idioma" onchange="setLanguage(this.value)" style="width:auto;margin:0;padding:7px;border-radius:10px"><option value="es">ES</option><option value="en">EN</option><option value="fr">FR</option></select>
+  </div>
+</header>
+
+<main>
+<!-- VISTA CLIENTE -->
+<div id="v-cliente" class="view active">
+  <div class="hero"><div><span class="eyebrow">DELIVERY MÁS FÁCIL</span><h2>Tu próxima comida favorita está aquí 🍽️</h2><p>Descubre restaurantes, pide en minutos y sigue tu entrega.</p></div><div class="hero-mark">🍔</div></div>
+  <div class="toolbar"><input id="restSearch" placeholder="Buscar restaurante o comida…" oninput="renderRests()"><select id="restFilter" onchange="renderRests()"><option value="">Todas las categorías</option><option value="burger">Hamburguesas</option><option value="pizza">Pizza</option><option value="taco">Mexicana</option><option value="sushi">Sushi</option></select></div>
+  <h2>Restaurantes cerca de ti 📍</h2><div class="grid" id="restGrid"></div>
+  <div class="panel" style="margin-top:20px">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2>Mis pedidos</h2><button class="btn small ghost" onclick="clearMyOrderHistory()">Ocultar mi historial</button></div>
+    <div id="myOrders"><p class="mut">Aún no has hecho pedidos.</p></div>
+  </div>
+</div>
+
+<!-- VISTA DUEÑO -->
+<div id="v-dueno" class="view">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h2>🏪 Panel del dueño</h2>
+      <select id="ownerSel" onchange="renderOwner()" style="width:auto;min-width:200px;margin:0;display:none"></select>
+    </div>
+    <div id="ownerInfo"></div><div id="ownerStats"></div>
+    <div class="panel" style="margin-top:12px;background:#fbfcfe"><h3>🔔 Avisos de pedidos</h3><div class="row"><label class="mut">Tono <select id="alertTone" onchange="saveAlertTone(this.value)" style="width:auto;margin:0"><option value="urgent">Urgente</option><option value="bell">Campana</option><option value="double">Doble tono</option><option value="siren">Alarma</option><option value="soft">Suave</option></select></label><button class="btn small ghost" onclick="playTestAlert()">Probar sonido</button></div><label class="mut">Intensidad del aviso <input id="alertVolume" type="range" min="30" max="100" value="95" oninput="saveAlertVolume(this.value)" style="width:100%"></label><p class="mut" style="font-size:.8rem">El aviso repetirá una alarma fuerte. El volumen máximo real depende del teléfono, del navegador y de sus ajustes. Para oírlo con la app cerrada, el sistema usa el sonido de notificación configurado en el dispositivo.</p></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn small ghost" onclick="openBizForm(true)">✏️ Modificar negocio</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>📋 Pedidos entrantes</h2>
+    <div id="ownerOrders"><p class="mut">No hay pedidos nuevos.</p></div>
+  </div>
+  <div class="panel">
+    <h2>🍽️ Mi menú <button class="btn small ghost" onclick="openDishForm()">+ Agregar plato</button></h2>
+    <div id="ownerMenu"></div>
+  </div>
+</div>
+
+<!-- VISTA REPARTIDOR -->
+<div id="v-repartidor" class="view">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h2>🛵 Panel del repartidor</h2>
+      <label class="row mut" style="font-size:.85rem;cursor:pointer">
+        <input type="checkbox" id="avail" checked style="width:auto;margin:0" onchange="renderRepartidor()"> Disponible para entregas
+      </label>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>📦 Pedidos disponibles</h2>
+    <div id="availOrders"><p class="mut">No hay pedidos disponibles por ahora.</p></div>
+  </div>
+  <div class="panel"><h2>📍 Mi ubicación y seguimiento</h2><p class="mut">Comparte tu ubicación mientras estás conectado para actualizar tu posición de reparto en este dispositivo.</p><div class="row"><button class="btn small" onclick="startDriverGPS()">Activar GPS</button><button class="btn small ghost" onclick="stopDriverGPS()">Detener GPS</button><span id="gpsState" class="mut">GPS apagado</span></div><div id="gpsMap" class="gps-box">La ubicación aparecerá aquí cuando concedas permiso.</div></div>
+  <div class="panel">
+    <h2>🧾 Mis entregas</h2>
+    <div id="myDeliveries"><p class="mut">Aún no has hecho entregas.</p></div>
+  </div>
+</div>
+<!-- VISTA ADMIN -->
+<div id="v-admin" class="view">
+  <div class="panel">
+    <h2>🛡️ Panel del administrador</h2>
+    <div id="adminStats" class="mut"></div>
+  </div>
+  <div class="panel"><h2>💰 Comisiones y ganancias</h2><div id="adminFinance"></div></div>
+  <div class="panel"><div class="row" style="justify-content:space-between"><h2>🏪 Crear / administrar negocios</h2><button class="btn small" onclick="openBizForm(false)">＋ Crear negocio</button></div><p class="mut">Solo la administración puede registrar nuevos negocios y asignarlos a un dueño.</p></div>
+  <div class="panel"><h2>📲 Códigos QR de FoodTrack</h2><p class="mut">El QR general abre FoodTrack para instalarla desde el navegador. Cada negocio tiene un QR propio para compartir su menú.</p><div class="qr-card"><img src="/api/qr/app.png" alt="QR para abrir FoodTrack Pro"><b>Descargar / instalar app</b><a href="/api/qr/app.png" download="FoodTrack-QR-App.png">Descargar QR</a></div><div id="adminBusinessQrs"></div></div>
+  <div class="panel"><h2>💳 Suscripciones y pagos de restaurantes</h2><p class="mut">El bloqueo por impago se aplica tras 7 días completos de gracia.</p><div id="adminBilling"><p class="mut">Cargando suscripciones…</p></div></div>
+  <div class="panel"><div class="row" style="justify-content:space-between"><h2>📍 Ubicaciones de repartidores</h2><button class="btn small ghost" onclick="renderDriverLocations()">Actualizar GPS</button></div><div id="driverLocations"><p class="mut">Pulsa actualizar para consultar las ubicaciones.</p></div></div>
+  <div class="panel">
+    <h2>👥 Crear cuenta de dueño o repartidor</h2>
+    <input id="uName" placeholder="Nombre completo">
+    <input id="uUsername" placeholder="Nombre de usuario único">
+    <input id="uPhone" placeholder="Teléfono">
+    <input id="uAddress" placeholder="Dirección (opcional)">
+    <div class="row"><input id="uPassword" type="password" placeholder="Contraseña (mínimo 4 caracteres)" style="flex:1"><button type="button" class="btn small ghost" onclick="togglePasswordField('uPassword',this)">Mostrar</button></div>
+    <select id="uRole"><option value="dueno">Dueño de restaurante</option><option value="repartidor">Repartidor</option></select>
+    <label class="mut">Período de activación de la cuenta</label><div class="activation-fields"><label class="mut">Desde<input id="uActivationStart" type="date" required></label><label class="mut">Hasta<input id="uActivationEnd" type="date" required></label></div>
+    <button class="btn" onclick="adminCreateUser()">Crear cuenta</button>
+    <div id="adminUsers" style="margin-top:12px"></div>
+    <h3 style="margin-top:18px">Asignar un negocio existente a un dueño</h3>
+    <select id="assignRest"></select>
+    <select id="assignOwner"></select>
+    <button class="btn small" onclick="assignExistingRestaurant()">Asignar negocio</button>
+  </div>
+  <div class="panel">
+    <h2>🏪 Todos los negocios</h2>
+    <div id="adminList"></div><div id="adminBizStats"></div>
+  </div>
+</div>
+</main>
+
+<div id="cart" style="display:none" onclick="openCart()"><div class="cart-bar">🛒 <span id="cartCount">0</span> · $<span id="cartTotal">0</span></div></div>
+
+<!-- MODAL restaurante -->
+<div class="modal" id="m-rest"><div class="modal-box">
+  <button class="close" onclick="closeM('m-rest')">✕</button>
+  <div id="restDetail"></div>
+</div></div>
+
+<!-- MODAL carrito -->
+<div class="modal" id="m-cart"><div class="modal-box">
+  <button class="close" onclick="closeM('m-cart')">✕</button>
+  <h2>🛒 Tu pedido</h2>
+  <div id="cartDetail"></div>
+  <h2 style="margin-top:14px">📍 Datos de entrega</h2>
+  <input id="cName" placeholder="Tu nombre">
+  <input id="cAddr" placeholder="Dirección de entrega">
+  <input id="cPhone" placeholder="Teléfono">
+  <select id="cPay"><option value="Verifone (tarjeta en la entrega)">Verifone 💳 (pago en la entrega)</option><option value="Efectivo">Efectivo 💵</option></select>
+  <p class="mut" style="font-size:.82rem;margin-bottom:10px">💳 El repartidor llevará el Verifone para cobrarte directamente al entregar.</p>
+  <label>¿A qué hora deseas que esté listo? <select id="orderScheduleMode" onchange="toggleOrderSchedule()"><option value="now">Lo antes posible</option><option value="later">Programar pedido</option></select></label>
+  <div id="scheduledOrderBox" style="display:none"><label>Fecha y hora para que el pedido esté listo <input id="scheduledFor" type="datetime-local"></label><p id="orderEtaHelp" class="mut" style="font-size:.82rem">Debe haber al menos 15 minutos de antelación. La entrega a domicilio sumará el tiempo de trayecto.</p></div>
+  <button class="btn" style="width:100%" onclick="placeOrder()">Confirmar pedido 🚀</button>
+</div></div>
+
+<!-- MODAL notificaciones -->
+<div class="modal" id="m-notif"><div class="modal-box" style="max-width:420px">
+  <button class="close" onclick="closeM('m-notif')">✕</button>
+  <h2>🔔 Notificaciones</h2>
+  <div id="notifList"><p class="mut">Sin notificaciones.</p></div>
+</div></div>
+
+<!-- MODAL plato -->
+<div class="modal" id="m-dish"><div class="modal-box" style="max-width:420px">
+  <button class="close" onclick="closeM('m-dish')">✕</button>
+  <h2 id="dishTitle">🍽️ Nuevo plato</h2>
+  <input id="dName" placeholder="Nombre del plato">
+  <input id="dDesc" placeholder="Descripción">
+  <input id="dImg" placeholder="URL de imagen del plato (opcional)"><label class="mut">O seleccionar fotografía <input id="dImgFile" type="file" accept="image/*"></label>
+  <div class="row"><input id="dL1" placeholder="Etiqueta precio 1 (ej: Normal)" style="flex:1"><input id="dP1" type="number" min="0" placeholder="Precio 1 ($)" style="flex:1"></div>
+  <div class="row"><input id="dL2" placeholder="Etiqueta precio 2 (ej: Grande)" style="flex:1"><input id="dP2" type="number" min="0" placeholder="Precio 2 ($)" style="flex:1"></div>
+  <button class="btn" style="width:100%" onclick="saveDish()">Guardar 💾</button>
+</div></div>
+
+<!-- MODAL registro cliente -->
+<div class="modal" id="m-reg"><div class="modal-box" style="max-width:420px">
+  <button class="close" onclick="closeM('m-reg')">✕</button>
+  <div id="regStep1">
+    <h2>👤 Crear tu cuenta</h2>
+    <input id="rName" placeholder="Nombre completo">
+    <input id="rUsername" placeholder="Nombre de usuario (ej. maria23)">
+    <input id="rAddr" placeholder="Dirección">
+    <input id="rPhone" type="tel" placeholder="Teléfono">
+    <div class="row"><input id="rPassword" type="password" placeholder="Contraseña (mínimo 4 caracteres)" autocomplete="new-password" style="flex:1"><button type="button" class="btn small ghost" onclick="togglePasswordField('rPassword',this)">Mostrar</button></div>
+    <select id="rRole" disabled><option value="cliente">Crear cuenta de cliente</option></select><small class="mut">Las cuentas de dueño y repartidor las crea el administrador. El rol se asigna automáticamente al iniciar sesión.</small>
+    <button class="btn" style="width:100%" onclick="sendCode()">Crear cuenta</button><p class="mut" style="margin-top:10px">¿Ya tienes cuenta? <button class="hist" onclick="showLogin()">Iniciar sesión</button></p>
+  </div>
+  <div id="regStep2" style="display:none">
+    <h2>📱 Verifica tu teléfono</h2>
+    <p class="mut" style="margin-bottom:10px">Ingresa el código de 4 dígitos que enviamos por SMS a tu teléfono.</p>
+    <div id="smsBox" style="background:#fff3e6;border:1px dashed var(--p);border-radius:10px;padding:10px;margin-bottom:10px;font-size:.9rem">📱 Esperando código…</div>
+    <input id="rCode" placeholder="Código de verificación" maxlength="4" inputmode="numeric">
+    <button class="btn" style="width:100%" onclick="verifyCodeFn()">Verificar ✅</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" onclick="sendCode()">Reenviar código 🔁</button>
+  </div>
+<div id="loginPanel" style="display:none"><h2>🔐 Iniciar sesión</h2><input id="loginPhone" autocomplete="username" placeholder="Nombre de usuario"><div class="row"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Contraseña" style="flex:1"><button type="button" class="btn small ghost" onclick="togglePasswordField('loginPassword',this)">Mostrar</button></div><button class="btn" style="width:100%" onclick="loginAccount()">Entrar</button><p class="mut" style="margin-top:10px">¿No tienes cuenta de cliente? <button class="hist" onclick="showRegister()">Crear cuenta</button></p></div>
+</div></div>
+
+<!-- MODAL negocio -->
+<div class="modal" id="m-profile"><div class="modal-box" style="max-width:440px"><button class="close" onclick="closeM('m-profile')">✕</button><h2>👤 Mi perfil</h2><input id="pName" placeholder="Nombre completo"><input id="pUsername" placeholder="Usuario"><input id="pPhone" placeholder="Teléfono"><input id="pAddress" placeholder="Dirección"><button class="btn" onclick="saveProfile()">Guardar perfil</button><hr><h3>Cambiar contraseña</h3><input id="pCurrentPassword" type="password" placeholder="Contraseña actual"><div class="row"><input id="pNewPassword" type="password" placeholder="Nueva contraseña (mínimo 4)" style="flex:1"><button class="btn small ghost" onclick="togglePasswordField('pNewPassword',this)">Mostrar</button></div><button class="btn" onclick="changeMyPassword()">Cambiar contraseña</button></div></div>
+<div class="modal" id="m-biz"><div class="modal-box" style="max-width:680px">
+  <button class="close" onclick="closeM('m-biz')">✕</button>
+  <h2 id="bizTitle">🏪 Crear negocio</h2>
+  <input id="bName" placeholder="Nombre del negocio">
+  <input id="bDesc" placeholder="Descripción (ej: Tacos mexicanos)">
+  <input id="bImg" placeholder="URL de imagen (opcional)"><label class="mut">O seleccionar flyer/imagen del negocio <input id="bImgFile" type="file" accept="image/*"></label>
+  <input id="bSvc" placeholder="Servicios separados por coma (ej: Delivery propio, Retiro en local)">
+  <input id="bPhone" placeholder="Teléfono del negocio">
+  <input id="bWhatsapp" placeholder="WhatsApp del negocio">
+  <input id="bAddress" placeholder="Dirección del negocio (opcional)">
+  <label>Dueño asignado (solo administración) <select id="bOwner"><option value="">Sin asignar</option></select></label>
+  <h3 style="margin:12px 0 6px">Horarios semanales</h3><p class="mut" style="font-size:.82rem">Escribe uno o varios intervalos por día, separados por coma. Ejemplo: 08:00-12:00, 14:00-22:00. Deja vacío si ese día no abre.</p><div id="weeklyHoursEditor" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px"></div>
+  <div class="row"><label>Preparación (minutos) <input id="bPrepMinutes" type="number" min="15" max="240" value="15"></label><label>Trayecto delivery (minutos) <input id="bDeliveryMinutes" type="number" min="0" max="240" value="30"></label></div>
+  <label class="mut"><input id="bActive" type="checkbox" checked style="width:auto"> Negocio activo / disponible</label>
+  <button class="btn" style="width:100%" onclick="saveBiz()">Guardar negocio 💾</button>
+</div></div>
+
+<script>
+/* DATOS: restaurantes con menús de 2 precios */
+const IMGS={burger:'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&q=60',taco:'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=500&q=60',pizza:'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500&q=60',sushi:'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=500&q=60',arepa:'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&q=60',pollo:'https://images.unsplash.com/photo-1562967914-608f82629710?w=500&q=60',helado:'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=500&q=60',perro:'https://images.unsplash.com/photo-1619740455993-9d612177e5b1?w=500&q=60',pasta:'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=500&q=60',jugo:'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=500&q=60'};
+const M=(n,d,l1,p1,l2,p2)=>({n,d,opts:[{l:l1,p:p1},{l:l2,p:p2}],av:true});
+
+let restaurants=[
+{id:1,name:'Burger House 🍔',img:IMGS.burger,desc:'Hamburguesas artesanales',svc:['Delivery propio','Retiro en local'],menu:[M('Hamburguesa Clásica','Carne, queso, lechuga, tomate','Normal',8.5,'Doble',11),M('Papas fritas','Porción con salsas','Pequeña',2.5,'Grande',3.5),M('Combo Burger','Burger + papas + bebida','Individual',10,'Para 2',18)]},
+{id:2,name:'Tacos El Camión 🌮',img:IMGS.taco,desc:'Tacos mexicanos al pastor',svc:['Solo delivery app','Efectivo / Verifone'],menu:[M('Taco al Pastor','Cerdo adobado, piña, cilantro','Por 3',7,'Por 6',12),M('Quesadilla Mixta','Queso, pollo, champiñones','Sencilla',6.5,'Grande',8.5),M('Burrito Grande','Arroz, frijoles, carne','Normal',9,'Con aguacate',10.5)]},
+{id:3,name:'Pizza Nonna 🍕',img:IMGS.pizza,desc:'Pizzas al horno de piedra',svc:['Delivery propio'],menu:[M('Pizza Margarita','Tomate, mozzarella, albahaca','Mediana',10,'Grande',14),M('Pizza Pepperoni','Doble pepperoni','Mediana',12.5,'Grande',16.5),M('Pizza 4 Quesos','Cuatro quesos italianos','Mediana',13,'Grande',17)]},
+{id:4,name:'Sushi Roll Express 🍣',img:IMGS.sushi,desc:'Sushi fresco y rolls',svc:['Solo delivery app','Retiro en local'],menu:[M('Roll California','Kanikama, aguacate, pepino','8 piezas',9.5,'12 piezas',13.5),M('Roll Philadelphia','Salmón, queso crema','8 piezas',11,'12 piezas',15.5),M('Nigiri Mixto','Salmón, atún, camarón','6 piezas',12,'10 piezas',18)]},
+{id:5,name:'Arepas Doña Rosa 🫓',img:IMGS.arepa,desc:'Arepas venezolanas rellenas',svc:['Delivery propio','Retiro en local'],menu:[M('Arepa Reina Pepiada','Pollo, aguacate, mayonesa','Normal',6,'Doble queso',7.5),M('Arepa de Pabellón','Carne mechada, caraotas, plátano','Normal',7,'Con queso',8),M('Empanada de Queso','Masa de maíz, queso blanco','Por 3',4.5,'Por 6',8)]},
+{id:6,name:'Pollo Dorado 🍗',img:IMGS.pollo,desc:'Pollo frito crocante',svc:['Delivery propio','Verifone en entrega'],menu:[M('Combo Pollo','Piezas + papas + bebida','2 piezas',7.5,'4 piezas',12),M('Combo Familiar','8 piezas + papas + ensalada','Normal',18,'Con gaseosa 2L',20),M('Alitas Picantes','Salsa buffalo','Por 6',8,'Por 12',14)]},
+{id:7,name:'Heladería Frosty 🍦',img:IMGS.helado,desc:'Helados artesanales',svc:['Solo delivery app'],menu:[M('Copa de Helado','Elige tus sabores','2 sabores',4,'3 sabores',5),M('Milkshake Oreo','Leche, helado, Oreo','Normal',5.5,'Grande',7),M('Paleta Artesanal','Frutas naturales','1 unidad',2.5,'Por 4',8.5)]},
+{id:8,name:'Perro Loco 🌭',img:IMGS.perro,desc:'Perros calientes y salchipapas',svc:['Retiro en local','Delivery propio'],menu:[M('Perro Caliente','Salchicha, papas, salsas','Sencillo',4,'Con tocineta',5.5),M('Salchipapa','Salchicha, papas, salsas','Normal',5,'Mixta con huevo',6),M('Tocino Lovers','Perro + salchipapa con tocineta','Individual',7,'Para 2',12)]},
+{id:9,name:'Pasta Bella 🍝',img:IMGS.pasta,desc:'Pastas italianas',svc:['Delivery propio','Solo delivery app'],menu:[M('Spaghetti Bolognesa','Salsa de carne al tomate','Individual',9,'Familiar',15),M('Fettuccine Alfredo','Salsa blanca, pollo, parmesano','Individual',10.5,'Familiar',17),M('Lasaña de la Casa','Pasta, carne, bechamel','Porción',11.5,'Grande',16)]},
+{id:10,name:'Jugos Naturalia 🧃',img:IMGS.jugo,desc:'Jugos naturales y batidos',svc:['Retiro en local'],menu:[M('Jugo de Naranja','Exprimido al momento','500ml',3,'1 litro',5),M('Batido de Fresa','Fresa, leche, miel','Normal',4,'Grande',5.5),M('Smoothie Verde','Espinaca, piña, jengibre','Normal',4.5,'Grande',6)]}
+];
+
+let orders=[],cart=[],myDeliveries=[],notifications=[],notifCount=0,role='cliente',currentRest=null,editDish=null,orderSeq=1000,nextRestId=11;
+let currentUser=null,vCode=null,editBiz=false;
+let lastEventId=0,seenOrderIds=new Set(),alertAudioContext=null;
+
+/* UTILIDADES */
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+Number(n).toFixed(2);
+function toast(msg,type=''){const t=document.createElement('div');t.className='toast '+type;t.innerHTML=msg;document.body.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='.4s';setTimeout(()=>t.remove(),400)},4500)}
+function closeM(id){$(id).classList.remove('open')}
+function addNotif(msg){notifications.unshift({msg,t:new Date().toLocaleTimeString()});notifCount++;$('badge').style.display='block';$('badge').textContent=notifCount}
+function toggleNotifs(){$('m-notif').classList.add('open');notifCount=0;$('badge').style.display='none';renderNotifs()}
+function renderNotifs(){$('notifList').innerHTML=notifications.length?notifications.map(n=>`<p style="padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:.88rem">${n.msg} <span class="mut" style="font-size:.72rem">· ${n.t}</span></p>`).join(''):'<p class="mut">Sin notificaciones.</p>'}
+const stTxt={recibido:'🔴 Recibido',preparacion:'🟡 En preparación',listo:'🔵 Listo p/ entrega',disponible:'🔵 Disponible',aceptado:'🟡 En camino',entregado:'🟢 Entregado'};
+
+/* REGISTRO CLIENTE */
+function openReg(){$('regStep1').style.display='block';$('regStep2').style.display='none';$('m-reg').classList.add('open')}
+function requireUser(){if(currentUser)return true;openReg();toast('👤 Crea tu cuenta para hacer pedidos','warn');return false}
+function sendCode(){const n=$('rName').value.trim(),a=$('rAddr').value.trim(),ph=$('rPhone').value.trim();
+if(!n||!a||!ph)return toast('⚠️ Completa nombre, dirección y teléfono','warn');
+vCode=String(Math.floor(1000+Math.random()*9000));
+$('regStep1').style.display='none';$('regStep2').style.display='block';
+sendSMS(ph,vCode)}
+function verifyCodeFn(){if($('rCode').value.trim()!==vCode)return toast('❌ Código incorrecto, intenta de nuevo','warn');
+currentUser={name:$('rName').value.trim(),addr:$('rAddr').value.trim(),phone:$('rPhone').value.trim()};
+closeM('m-reg');$('userChip').textContent='👤 '+currentUser.name.split(' ')[0];
+$('cName').value=currentUser.name;$('cAddr').value=currentUser.addr;$('cPhone').value=currentUser.phone;
+addNotif(`👋 <b>Bienvenido ${currentUser.name}.</b> Tu cuenta fue verificada ✅`);
+toast(`🎉 <b>¡Cuenta creada!</b> Bienvenido, ${currentUser.name.split(' ')[0]}`,'ok')}
+
+function openDishPhoto(src){if(!src)return;const box=$('dishLightbox'),img=$('dishLightboxImage');img.src=src;box.classList.add('open')}
+function closeDishPhoto(){$('dishLightbox').classList.remove('open');$('dishLightboxImage').src=''}
+async function saveRestaurantTheme(id){try{const r=restaurants.find(x=>String(x.id)===String(id));if(!r)throw new Error('Negocio no encontrado');const theme={background:$('themeBg').value,text:$('themeText').value,accent:$('themeAccent').value};const result=await api('/api/restaurants/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({theme})});restaurants=restaurants.map(x=>String(x.id)===String(id)?result.restaurant:x);toast('Diseño del restaurante guardado.','ok');if(role==='dueno')renderOwner()}catch(e){toast('No se pudo guardar el diseño: '+e.message,'warn')}}
+/* ROLES */
+function switchRole(r){if(!currentUser||currentUser.role!==r){toast('El acceso se determina por tu cuenta. Inicia sesión con el usuario correspondiente.','warn');return}role=r;document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$('v-'+r).classList.add('active');if(r==='dueno')renderOwner();if(r==='repartidor')renderRepartidor();if(r==='admin')renderAdmin();if(r==='cliente')renderRests()}
+
+/* CLIENTE */
+function renderRests(){$('restGrid').innerHTML=restaurants.filter(r=>!r.blocked).map(r=>`
+<div class="card" onclick="openRest(${r.id})">
+  <img src="${r.img}" onerror="this.src='https://placehold.co/500x260/ffe0d0/ff6b35?text=🍽️'">
+  <div class="card-body"><h3>${r.name}</h3><p class="mut">${r.desc}</p>
+  ${r.svc.map(s=>`<span class="tag">${s}</span>`).join('')}
+  <p style="margin-top:6px;font-size:.82rem;color:var(--ok)">● Abierto</p></div>
+</div>`).join('')}
+function openRest(id){if(!requireUser())return;currentRest=restaurants.find(r=>r.id===id);cart=[];updateCartBar();
+$('restDetail').style.background=currentRest.theme?.background||'#ffffff';$('restDetail').style.color=currentRest.theme?.text||'#20242a';$('restDetail').style.setProperty('--p',currentRest.theme?.accent||'#ff6b35');
+$('restDetail').innerHTML=`
+  <img src="${currentRest.img}" style="width:100%;height:160px;object-fit:cover;border-radius:12px" onerror="this.src='https://placehold.co/500x260/ffe0d0/ff6b35?text=🍽️'">
+  <h2 style="margin-top:10px">${currentRest.name}</h2>
+  <p class="mut">${currentRest.desc}</p>
+  <p>${currentRest.address?'📍 '+currentRest.address+' · ':''}${currentRest.phone?'📞 <a href="tel:'+currentRest.phone+'">'+currentRest.phone+'</a>':''} ${currentRest.whatsapp?' · <a target="_blank" rel="noopener" href="https://wa.me/'+currentRest.whatsapp.replace(/[^0-9]/g,'')+'">WhatsApp del negocio</a>':''}</p>
+  <p style="margin:6px 0 10px">${currentRest.svc.map(s=>`<span class="tag">${s}</span>`).join('')}</p>
+  <h2>Menú</h2>
+  ${currentRest.menu.filter(m=>m.av).map((m,i)=>`
+  <div class="menu-item">
+    ${m.img?`<img class="dish-photo" src="${m.img}" alt="${m.n}" onclick="openDishPhoto(this.src)">`:''}<div class="top"><div class="info"><b>${m.n}</b> <span class="mut" style="font-size:.8rem">${m.d}</span></div></div>
+    ${m.opts.map((o,j)=>`<div class="opt"><span>📦 ${o.l}</span><span><b class="price">${fmt(o.p)}</b> <button class="btn small" onclick="addToCart(${i},${j})">+ Agregar</button></span></div>`).join('')}
+  </div>`).join('')}
+  <button class="btn" style="width:100%;margin-top:14px" onclick="closeM('m-rest');openCart()">Ver carrito 🛒</button>`;
+$('m-rest').classList.add('open')}
+function addToCart(i,j){const m=currentRest.menu.filter(x=>x.av)[i];const o=m.opts[j];
+const ex=cart.find(c=>c.n===m.n&&c.l===o.l);if(ex)ex.q++;else cart.push({n:m.n,l:o.l,p:o.p,q:1});
+updateCartBar();toast(`<b>${m.n}</b> (${o.l}) agregado 🛒`)}
+function updateCartBar(){const t=cart.reduce((s,c)=>s+c.p*c.q,0);$('cartCount').textContent=cart.reduce((s,c)=>s+c.q,0);$('cartTotal').textContent=t.toFixed(2);$('cart').style.display=cart.length?'block':'none'}
+function openCart(){if(!cart.length)return toast('Tu carrito está vacío');
+$('cartDetail').innerHTML=cart.map((c,i)=>`<div class="opt"><span>${c.q}× <b>${c.n}</b> (${c.l})</span><span><b class="price">${fmt(c.p*c.q)}</b> <button class="btn small bad" onclick="cart.splice(${i},1);updateCartBar();openCart()">✕</button></span></div>`).join('')+`<p style="text-align:right;margin-top:10px;font-size:1.1rem"><b>Total: ${fmt(cart.reduce((s,c)=>s+c.p*c.q,0))}</b></p>`;
+$('m-cart').classList.add('open')}
+
+/* PEDIDOS + NOTIFICACIONES */
+async function placeOrder(){const n=$('cName').value.trim(),a=$('cAddr').value.trim(),ph=$('cPhone').value.trim();
+if(!n||!a||!ph)return toast('⚠️ Completa nombre, dirección y teléfono','warn');
+const o={id:++orderSeq,rest:currentRest.name,restId:currentRest.id,client:n,phone:ph,addr:a,pay:$('cPay').value,items:cart.map(c=>({...c})),total:cart.reduce((s,c)=>s+c.p*c.q,0),status:'recibido',t:new Date().toLocaleTimeString()};
+try{const saved=await api('/api/orders',{method:'POST',body:JSON.stringify(o)});Object.assign(o,saved)}catch(e){toast('No se pudo registrar el pedido: '+e.message,'warn');return}
+orders.push(o);closeM('m-cart');cart=[];updateCartBar();
+addNotif(`✅ <b>Pedido #${o.id} enviado.</b> Espera la confirmación de ${o.rest}.`);
+toast(`🚀 <b>Pedido #${o.id} realizado.</b> El negocio recibió tu pedido.`,'ok');
+renderMyOrders();}
+function notifyBusiness(o,msg){if(role==='dueno')renderOwnerOrders()}
+function notifyDrivers(o){if(role==='repartidor')renderRepartidor()}
+function renderMyOrders(){$('myOrders').innerHTML=orders.length?orders.slice().reverse().map(o=>`
+<p style="padding:9px 0;border-bottom:1px solid #eee;font-size:.9rem">
+<b>#${o.id}</b> · ${o.rest} · ${fmt(o.total)} · <span class="status st-${o.status}">${stTxt[o.status]||o.status}</span>
+${o.pay==='Efectivo'?'<span class="tag">💵 Efectivo</span>':'<span class="tag">💳 Verifone en entrega</span>'}
+<button class="hist" onclick="alert('${o.items.map(i=>i.q+'× '+i.n+' ('+i.l+')').join('\\n')}')">ver detalle</button></p>`).join(''):'<p class="mut">Aún no has hecho pedidos.</p>'}
+
+/* DUEÑO: el servidor solo entrega y permite modificar los negocios asignados a esta cuenta. */
+function selectedOwnerRestaurant(){return restaurants.find(x=>String(x.id)==String($('ownerSel').value))||restaurants[0]||null}
+function renderOwner(){const sel=$('ownerSel');const mine=restaurants.filter(r=>Number(r.ownerId)===Number(currentUser?.id));sel.innerHTML=mine.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');sel.style.display=mine.length>1?'block':'none';
+ if(!mine.length){$('ownerInfo').innerHTML='<p class="mut">Todavía no tienes un negocio asignado. Solicita al administrador que cree o asigne uno a tu cuenta.</p>';$('ownerMenu').innerHTML='<p class="mut">Cuando crees tu negocio podrás agregar platos y precios aquí.</p>';$('ownerOrders').innerHTML='<p class="mut">Todavía no hay pedidos.</p>';return;}
+ const prev=sel.value; if(prev&&mine.some(x=>String(x.id)===String(prev)))sel.value=prev;const r=selectedOwnerRestaurant();
+ $('ownerInfo').innerHTML=`<p><b>${r.name}</b>${r.blocked?' <span class="status st-recibido">Bloqueado por el administrador</span>':''} — ${r.desc}</p><p class="mut" style="margin-top:4px">Servicios: ${(r.svc||[]).join(' · ')}</p><p class="mut">Dirección: ${r.address||'No configurada'}</p><p class="mut">Teléfono: ${r.phone||'No configurado'} · WhatsApp: ${r.whatsapp||'No configurado'} · Horario: ${r.openTime||'—'} a ${r.closeTime||'—'}</p><div class="qr-card"><img src="/api/qr/business/${encodeURIComponent(r.id)}.png" alt="QR de ${r.name}"><b>QR de ${r.name}</b><a href="/api/qr/business/${encodeURIComponent(r.id)}.png" download="QR-Negocio-${r.id}.png">Descargar QR</a></div>`;
+ renderOwnerStats(r);renderOwnerOrders();renderOwnerMenu(r);initAlertControls()}
+function orderDate(o){const raw=o.createdAt||o.t;const d=raw?new Date(raw):new Date(0);return isNaN(d.getTime())?new Date():d}
+function renderOwnerStats(r){const mine=orders.filter(o=>String(o.restId)===String(r.id)&&o.status!=='cancelado');const now=new Date(),day=mine.filter(o=>orderDate(o).toDateString()===now.toDateString()),month=mine.filter(o=>orderDate(o).getFullYear()===now.getFullYear()&&orderDate(o).getMonth()===now.getMonth());const sum=a=>a.reduce((v,o)=>v+Number(o.total||0),0);$('ownerStats').innerHTML=`<div class="grid" style="margin-top:12px"><div class="panel"><span class="mut">Ventas de hoy</span><h2>${fmt(sum(day))}</h2><small>${day.length} pedidos</small></div><div class="panel"><span class="mut">Ventas del mes</span><h2>${fmt(sum(month))}</h2><small>${month.length} pedidos</small></div><div class="panel"><span class="mut">Ventas acumuladas</span><h2>${fmt(sum(mine))}</h2><small>${mine.length} pedidos</small></div></div>`}
+function renderOwnerOrders(){const r=selectedOwnerRestaurant();const mine=r?orders.filter(o=>String(o.restId)===String(r.id)&&!['entregado','cancelado'].includes(o.status)):[];
+ $('ownerOrders').innerHTML=mine.length?mine.map(o=>`
+<p style="padding:9px 0;border-bottom:1px solid #eee;font-size:.9rem"><b>#${o.id}</b> · ${o.client} · ${o.phone} · ${fmt(o.total)} · <b>${o.pay}</b> · <span class="status st-${o.status}">${stTxt[o.status]||o.status}</span><br><span class="mut" style="font-size:.82rem">${(o.items||[]).map(i=>i.q+'× '+i.n+' ('+i.l+')').join(', ')} → ${o.addr}</span><br>${o.status==='recibido'?`<button class="btn small warn" onclick="setStatus(${o.id},'preparacion')">Aceptar y preparar 🍳</button> <button class="btn small bad" onclick="cancelOrder(${o.id})">Rechazar ✕</button>`:''}${o.status==='preparacion'?`<button class="btn small blu" onclick="setStatus(${o.id},'listo')">Marcar listo ✅</button>`:''}${o.status==='listo'?'<span class="mut" style="font-size:.82rem">Esperando repartidor…</span>':''}${o.status==='aceptado'?`<span class="mut">Repartidor asignado: ${o.driverName||'en camino'} · entrega en curso</span>`:''}</p>`).join(''):'<p class="mut">No hay pedidos nuevos.</p>'}
+function renderOwnerMenu(r){$('ownerMenu').innerHTML=(r.menu||[]).map((m,i)=>`
+<div class="menu-item">${m.img?`<img class="dish-photo" src="${m.img}" alt="${m.n}" onclick="openDishPhoto(this.src)">`:''}<div class="top"><div class="info"><b>${m.n}</b> ${m.av?'':'<span class="status st-recibido">agotado</span>'}<br><span class="mut" style="font-size:.8rem">${m.d||''}</span></div></div>${(m.opts||[]).map(o=>`<div class="opt"><span>📦 ${o.l}</span><b class="price">${fmt(o.p)}</b></div>`).join('')}
+<div class="row" style="margin-top:6px"><button class="btn small ghost" onclick="openEditDish(${i})">✏️ Editar</button><button class="btn small ${m.av?'warn':'ok'}" onclick="toggleDish(${r.id},${i})">${m.av?'Agotar':'Activar'}</button><button class="btn small bad" onclick="deleteDish(${r.id},${i})">🗑️ Eliminar</button></div></div>`).join('')||'<p class="mut">Todavía no has agregado platos.</p>'}
+function openEditDish(i){const r=selectedOwnerRestaurant();if(!r)return;const m=r.menu[i];editDish=i;$('dishTitle').textContent='✏️ Editar plato';$('dName').value=m.n;$('dDesc').value=m.d||'';$('dImg').value=m.img||'';$('dImgFile').value='';$('dL1').value=m.opts?.[0]?.l||'Normal';$('dP1').value=m.opts?.[0]?.p??'';$('dL2').value=m.opts?.[1]?.l||'Grande';$('dP2').value=m.opts?.[1]?.p??'';$('m-dish').classList.add('open')}
+async function saveRestaurantToServer(r){const result=await api('/api/restaurants/'+encodeURIComponent(r.id),{method:'PUT',body:JSON.stringify({name:r.name,desc:r.desc,img:r.img,svc:r.svc,menu:r.menu})});return result.restaurant}
+async function toggleDish(rid,i){try{const r=restaurants.find(x=>String(x.id)===String(rid));if(!r)return;r.menu[i].av=!r.menu[i].av;await saveRestaurantToServer(r);renderOwnerMenu(r);toast(`<b>${r.menu[i].n}</b> ${r.menu[i].av?'activado ✅':'marcado agotado'}`,'ok')}catch(e){toast('No se pudo guardar el plato: '+e.message,'warn')}}
+async function deleteDish(rid,i){const r=restaurants.find(x=>String(x.id)===String(rid));if(!r||!r.menu[i])return;const name=r.menu[i].n;if(!confirm('¿Eliminar definitivamente el plato “'+name+'” del menú? Los pedidos anteriores conservarán su detalle.'))return;try{r.menu.splice(i,1);await saveRestaurantToServer(r);renderOwnerMenu(r);toast('Plato eliminado del menú.','ok')}catch(e){toast('No se pudo eliminar el plato: '+e.message,'warn')}}
+function openDishForm(){if(!selectedOwnerRestaurant())return toast('Primero crea tu negocio.','warn');editDish=null;$('dishTitle').textContent='🍽️ Nuevo plato';['dName','dDesc','dImg','dImgFile','dL1','dP1','dL2','dP2'].forEach(i=>$(i).value='');$('m-dish').classList.add('open')}
+async function saveDish(){try{const file=$('dImgFile').files[0];const uploaded=file?await readImageFile(file):'';const n=$('dName').value.trim(),d=$('dDesc').value.trim(),img=uploaded||$('dImg').value.trim(),l1=$('dL1').value.trim()||'Normal',p1=Number($('dP1').value),l2=$('dL2').value.trim()||'Grande',p2=$('dP2').value===''?p1:Number($('dP2').value);
+ if(!n||$('dP1').value===''||!Number.isFinite(p1)||p1<0||!Number.isFinite(p2)||p2<0)return toast('Indica el nombre y precios válidos.','warn');
+ const r=selectedOwnerRestaurant();if(!r)return toast('Primero crea tu negocio.','warn');const item={n,d:d||'—',img,opts:[{l:l1,p:p1},{l:l2,p:p2}],av:true};
+ if(editDish===null)r.menu.push(item);else{item.av=r.menu[editDish]?.av??true;r.menu[editDish]=item;}
+ await saveRestaurantToServer(r);closeM('m-dish');renderOwnerMenu(r);toast(editDish===null?'Plato agregado y guardado.':'Plato actualizado y guardado.','ok');editDish=null;
+ }catch(e){toast('No se pudo guardar el plato: '+e.message,'warn')}}
+
+/* NEGOCIOS: cada negocio nuevo queda asignado al usuario dueño autenticado. */
+function openBizForm(isEdit){editBiz=isEdit;const r=isEdit?selectedOwnerRestaurant():null;if(isEdit&&!r)return toast('No tienes un negocio que modificar.');$('bizTitle').textContent=isEdit?'✏️ Modificar negocio':'🏪 Crear negocio';$('bName').value=isEdit?r.name:'';$('bDesc').value=isEdit?r.desc:'';$('bImg').value=isEdit&&!(r.img||'').startsWith('data:')?r.img||'':'';$('bImgFile').value='';$('bSvc').value=isEdit?(r.svc||[]).join(', '):'';$('bPhone').value=isEdit?r.phone||'':'';$('bWhatsapp').value=isEdit?r.whatsapp||'':'';$('bOpen').value=isEdit?r.openTime||'':'';$('bClose').value=isEdit?r.closeTime||'':'';$('bActive').checked=isEdit?r.isOpen!==false:true;$('m-biz').classList.add('open')}
+async function saveBiz(){try{const file=$('bImgFile').files[0];const uploaded=file?await readImageFile(file):'';const n=$('bName').value.trim(),d=$('bDesc').value.trim(),img=uploaded||$('bImg').value.trim(),sv=$('bSvc').value.split(',').map(s=>s.trim()).filter(Boolean),phone=$('bPhone').value.trim(),whatsapp=$('bWhatsapp').value.trim(),openTime=$('bOpen').value,closeTime=$('bClose').value,isOpen=$('bActive').checked;if(!n)return toast('El nombre del negocio es obligatorio.','warn');
+ if(editBiz){const r=selectedOwnerRestaurant();if(!r)return toast('No tienes un negocio que modificar.','warn');r.name=n;r.desc=d||r.desc;r.img=img||r.img;r.svc=sv.length?sv:r.svc;r.phone=phone;r.whatsapp=whatsapp;r.openTime=openTime;r.closeTime=closeTime;r.isOpen=isOpen;const saved=await api('/api/restaurants/'+encodeURIComponent(r.id),{method:'PUT',body:JSON.stringify({name:r.name,desc:r.desc,img:r.img,svc:r.svc,menu:r.menu,phone,whatsapp,openTime,closeTime,isOpen})});restaurants=restaurants.map(x=>String(x.id)===String(saved.id)?saved:x);toast('Negocio actualizado y guardado.','ok')}
+ else{const result=await api('/api/restaurants',{method:'POST',body:JSON.stringify({name:n,desc:d,img,svc:sv.length?sv:['Delivery propio'],phone,whatsapp,openTime,closeTime,isOpen})});restaurants.push(result.restaurant);$('ownerSel').value=result.restaurant.id;toast('Negocio creado y asignado a tu cuenta.','ok')}
+ closeM('m-biz');renderRests();renderOwner();
+ }catch(e){toast('No se pudo guardar el negocio: '+e.message,'warn')}}
+
+async function setStatus(id,st){try{const result=await api('/api/orders/'+encodeURIComponent(id)+'/status',{method:'POST',body:JSON.stringify({status:st})});const o=orders.find(x=>String(x.id)===String(id));if(o)o.status=result.order.status;renderOwnerOrders();if(role==='cliente')renderMyOrders();toast(st==='preparacion'?'Pedido aceptado. El cliente será notificado.':st==='listo'?'Pedido marcado como listo. El cliente será notificado.':'Pedido cancelado.','ok')}catch(e){toast(e.message,'warn')}}
+function cancelOrder(id){return setStatus(id,'cancelado')}
+
+/* Alertas privadas + Web Push estándar (VAPID), sin Firebase */
+let notificationPermissionAsked=false;
+let foodtrackPushSubscription=null;
+function urlBase64ToUint8Array(base64String){const padding='='.repeat((4-base64String.length%4)%4);const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+async function activatePushNotifications(){
+  try{
+    if(!API_TOKEN||!currentUser||!['dueno','cliente'].includes(currentUser.role))throw new Error('Inicia sesión como dueño o cliente para activar las notificaciones.');
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('Este navegador no admite notificaciones push web.');
+    if(!window.isSecureContext)throw new Error('Las notificaciones requieren HTTPS. Abre FoodTrack desde su dirección segura.');
+    const cfg=await fetch('/api/push/config',{cache:'no-store'}).then(r=>r.json());
+    if(!cfg.enabled||!cfg.publicKey)throw new Error('Web Push todavía no está configurado en Render.');
+    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(permission!=='granted')throw new Error('No se concedió permiso para mostrar notificaciones. Actívalas en los ajustes del navegador.');
+    const registration=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+    await navigator.serviceWorker.ready;
+    foodtrackPushSubscription=await registration.pushManager.getSubscription();
+    if(!foodtrackPushSubscription)foodtrackPushSubscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(cfg.publicKey)});
+    await api('/api/push/subscribe',{method:'POST',body:JSON.stringify({subscription:foodtrackPushSubscription.toJSON()})});
+    const btn=document.getElementById('pushBtn');if(btn)btn.textContent='✅ Avisos activados';
+    toast('Notificaciones push activadas en este dispositivo.','ok');
+  }catch(e){toast(e.message||'No se pudieron activar las notificaciones.','warn');}
+}
+async function requestOwnerAlerts(){if(role==='dueno'&&'Notification' in window&&Notification.permission==='granted')return;}
+function armAlertAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC&&!alertAudioContext){alertAudioContext=new AC()}if(alertAudioContext&&alertAudioContext.state==='suspended')alertAudioContext.resume()}catch(_){}}
+document.addEventListener('pointerdown',armAlertAudio,{once:true});
+function alertNewOrder(ev){const p=ev.payload||{};const msg='Nuevo pedido #'+p.orderId+' · '+(p.rest||'Tu negocio')+' · '+fmt(p.total||0);try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!alertAudioContext)alertAudioContext=new AC();if(alertAudioContext.state==='suspended')alertAudioContext.resume();const osc=alertAudioContext.createOscillator(),gain=alertAudioContext.createGain();osc.connect(gain);gain.connect(alertAudioContext.destination);osc.frequency.value=880;gain.gain.value=.16;osc.start();osc.stop(alertAudioContext.currentTime+.45)}}catch(_){}if(navigator.vibrate)navigator.vibrate([350,150,350,150,600]);if('Notification' in window&&Notification.permission==='granted'){try{new Notification('FoodTrack · Pedido nuevo',{body:msg,icon:'./icon-192.png',tag:'foodtrack-order-'+p.orderId})}catch(_){}}toast('🔔 '+msg,'ok');}
+async function primePrivateEvents(){try{const events=await api('/api/events?after=0');for(const ev of events)lastEventId=Math.max(lastEventId,Number(ev.id)||0)}catch(_){}}
+async function pollPrivateEvents(){if(!API_TOKEN)return;try{const events=await api('/api/events?after='+lastEventId);for(const ev of events){lastEventId=Math.max(lastEventId,Number(ev.id)||0);if(ev.event_type==='new_order'&&role==='dueno'){alertNewOrder(ev);const state=await api('/api/state');if(Array.isArray(state.orders))orders=state.orders;if(Array.isArray(state.restaurants))restaurants=state.restaurants;renderOwnerOrders()}if((ev.event_type==='driver_assigned'||ev.event_type==='delivery_completed')&&role==='dueno'){const p=ev.payload||{};addNotif(ev.event_type==='driver_assigned'?`🛵 Repartidor asignado al pedido #${p.orderId}: ${p.driverName||'Repartidor'}.`:`✅ Pedido #${p.orderId} entregado.`);const state=await api('/api/state');if(Array.isArray(state.orders))orders=state.orders;renderOwnerOrders()}if(ev.event_type==='order_status'&&role==='cliente'){const p=ev.payload||{},o=orders.find(x=>String(x.id)===String(p.orderId));if(o)o.status=p.status;playNewOrderTone();if(navigator.vibrate)navigator.vibrate([220,100,220]);addNotif('🔔 <b>Pedido #'+p.orderId+':</b> '+p.message);renderMyOrders();toast(p.message,'ok')}}}catch(e){console.warn('No se pudieron consultar notificaciones',e)}}
+
+
+/* REPARTIDOR */
+function renderRepartidor(){const av=$('avail').checked;const avail=orders.filter(o=>o.status==='listo');
+$('availOrders').innerHTML=av?(avail.length?avail.map(o=>`
+<p style="padding:9px 0;border-bottom:1px solid #eee;font-size:.9rem">
+<b>#${o.id}</b> · <span class="status st-disponible">Disponible</span><br>
+📍 Recoger: <b>${o.rest}</b><br>🏠 Entregar: ${o.addr} (${o.client} · ${o.phone})<br>💰 Total a cobrar: <b>${fmt(o.total)}</b> · ${o.pay}
+<button class="btn small ok" style="margin-top:6px" onclick="acceptOrder(${o.id})">Aceptar pedido 🛵</button></p>`).join(''):'<p class="mut">No hay pedidos disponibles por ahora.</p>'):'<p class="mut">Estás <b>desconectado</b>. Activa la disponibilidad para recibir pedidos.</p>';
+$('myDeliveries').innerHTML=myDeliveries.length?myDeliveries.map(o=>`
+<p style="padding:9px 0;border-bottom:1px solid #eee;font-size:.9rem"><b>#${o.id}</b> · ${o.rest} → ${o.addr} · ${fmt(o.total)} <span class="status st-entregado">${stTxt.entregado}</span></p>`).join(''):'<p class="mut">Aún no has hecho entregas.</p>'}
+function acceptOrder(id){const o=orders.find(x=>x.id===id);o.status='aceptado';
+/* 2. Repartidor acepta → notificación al negocio */
+notifyBusiness(o,`🛵 <b>Repartidor asignado al pedido #${id}.</b> Ya va en camino a ${o.rest} a recoger.`);
+/* 3. Pedido sale → notificación al cliente */
+addNotif(`🛵 <b>¡Tu pedido #${id} va en camino!</b> El repartidor salió de ${o.rest} hacia tu dirección. Pago: ${o.pay}.`);
+toast(`✅ <b>Pedido #${id} aceptado.</b> Dirígete a ${o.rest} a recoger.`,'ok');
+renderRepartidor();if(role==='cliente')renderMyOrders()}
+
+/* ADMINISTRADOR */
+function renderAdmin(){$('adminStats').innerHTML=`🏪 <b>${restaurants.length}</b> negocios registrados · 📦 <b>${orders.length}</b> pedidos realizados`;
+$('adminList').innerHTML=restaurants.map(r=>`
+<div class="menu-item"><div class="top"><div class="info"><b>${r.name}</b> ${r.blocked?'<span class="status st-recibido">⛔ Bloqueado</span>':'<span class="status st-entregado">✅ Activo</span>'}<br><span class="mut" style="font-size:.8rem">${r.desc} · ${r.menu.length} platos · ${r.svc.join(', ')}</span></div></div>
+<div class="row" style="margin-top:6px">
+<button class="btn small ghost" onclick="adminRename(${r.id})">✏️ Cambiar nombre</button><button class="btn small ghost" onclick="adminSetTheme(${r.id})">🎨 Diseño visual</button>
+<button class="btn small ${r.blocked?'ok':'warn'}" onclick="adminToggle(${r.id})">${r.blocked?'🔓 Desbloquear':'🔒 Bloquear'}</button>
+<button class="btn small bad" onclick="adminDelete(${r.id})">🗑️ Eliminar</button>
+</div></div>`).join('')||'<p class="mut">No hay negocios registrados.</p>'}
+async function adminSetTheme(id){const r=restaurants.find(x=>String(x.id)===String(id));if(!r)return;const bg=prompt('Color de fondo (HEX, ejemplo #ffffff):',r.theme?.background||'#ffffff');if(bg===null)return;const tx=prompt('Color del texto (HEX):',r.theme?.text||'#20242a');if(tx===null)return;const ac=prompt('Color principal (HEX):',r.theme?.accent||'#ff6b35');if(ac===null)return;try{const result=await api('/api/restaurants/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({theme:{background:bg,text:tx,accent:ac}})});restaurants=restaurants.map(x=>String(x.id)===String(id)?result.restaurant:x);toast('Diseño visual actualizado por administración.','ok');renderAdmin()}catch(e){toast('No se pudo guardar el diseño: '+e.message,'warn')}}
+function adminRename(id){const r=restaurants.find(x=>x.id===id);const n=prompt('✏️ Nuevo nombre del negocio:',r.name);
+if(n&&n.trim()){r.name=n.trim();toast(`✅ Negocio renombrado a <b>${r.name}</b>`,'ok');addNotif(`✏️ El administrador renombró un negocio a <b>${r.name}</b>.`);renderAdmin();renderRests();if(role==='dueno')renderOwner()}}
+function adminToggle(id){const r=restaurants.find(x=>x.id===id);r.blocked=!r.blocked;
+toast(r.blocked?`⛔ <b>${r.name}</b> bloqueado. Ya no aparece a los clientes.`:`🔓 <b>${r.name}</b> desbloqueado. Ya es visible para los clientes.`,r.blocked?'warn':'ok');
+addNotif(r.blocked?`⛔ El administrador bloqueó a <b>${r.name}</b>.`:`🔓 El administrador desbloqueó a <b>${r.name}</b>.`);
+renderAdmin();renderRests();if(role==='dueno')renderOwner()}
+function adminDelete(id){const r=restaurants.find(x=>x.id===id);
+if(!confirm(`¿Eliminar definitivamente el negocio "${r.name}"? Esta acción no se puede deshacer.`))return;
+restaurants=restaurants.filter(x=>x.id!==id);
+toast(`🗑️ Negocio <b>${r.name}</b> eliminado`,'ok');
+addNotif(`🗑️ El administrador eliminó el negocio <b>${r.name}</b>.`);
+renderAdmin();renderRests();if(role==='dueno')renderOwner()}
+
+/* SMS: aquí se conectará el servicio real (Twilio/Firebase) en el backend.
+   Por ahora la función simula el envío mostrando el código en pantalla. */
+function sendSMS(phone,code){vCode=code;
+const box=document.getElementById('smsBox');
+if(box)box.innerHTML='📱 <b>SMS (demo)</b> a '+phone+'<br>Tu código de verificación es: <b style="font-size:1.4rem;letter-spacing:3px;color:var(--p)">'+code+'</b>';
+toast('📱 Código enviado a '+phone,'ok')}
+
+/* CAPA PROFESIONAL: persistencia local, cuentas, GPS y comisiones.
+   La persistencia y las cuentas de esta versión son locales al navegador; para producción se necesita backend seguro. */
+const DB_KEY='foodtrack_pro_token_v2';
+let driverWatch=null,driverCoords=null,saveTimer=null;
+let API_TOKEN=localStorage.getItem(DB_KEY)||'';
+async function api(path,options={}){
+  const headers={'Content-Type':'application/json',...(options.headers||{})};
+  if(API_TOKEN)headers.Authorization='Bearer '+API_TOKEN;
+  const response=await fetch(path,{...options,headers});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Error de conexión con el servidor');
+  return data;
+}
+function persist(){
+  if(!API_TOKEN || currentUser?.role==='cliente')return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    try{await api('/api/state',{method:'PUT',body:JSON.stringify({restaurants,orders,myDeliveries,notifications,orderSeq,nextRestId,notifCount})});}
+    catch(e){console.error('No se pudo sincronizar con PostgreSQL:',e);toast('⚠️ No se pudo guardar en el servidor: '+e.message,'warn');}
+  },350);
+}
+async function initRemote(){
+  try{
+    if(API_TOKEN){
+      const me=await api('/api/me');currentUser=me.user;
+      const d=await api('/api/state');
+      if(Array.isArray(d.restaurants))restaurants=d.restaurants;
+      if(Array.isArray(d.orders))orders=d.orders;
+      if(Array.isArray(d.myDeliveries))myDeliveries=d.myDeliveries;
+      if(Array.isArray(d.notifications))notifications=d.notifications;
+      if(Number.isFinite(d.orderSeq))orderSeq=d.orderSeq;
+      if(Number.isFinite(d.nextRestId))nextRestId=d.nextRestId;
+      if(Number.isFinite(d.notifCount))notifCount=d.notifCount;
+      if(currentUser.role==='admin'&&(!Array.isArray(d.restaurants)||!d.restaurants.length)){await api('/api/state/bootstrap',{method:'POST',body:JSON.stringify({restaurants})});const seeded=await api('/api/state');if(Array.isArray(seeded.restaurants))restaurants=seeded.restaurants;}
+      $('userChip').textContent='👤 '+currentUser.name.split(' ')[0]+' · '+({admin:'Administrador',dueno:'Dueño',cliente:'Cliente',repartidor:'Repartidor'}[currentUser.role]||currentUser.role);$('logoutBtn').style.display='inline-block';$('profileBtn').style.display='inline-block';$('bellBtn').style.display='inline-block';$('pushBtn').style.display=['dueno','cliente'].includes(currentUser.role)?'inline-block':'none';
+      $('cName').value=currentUser.name;$('cAddr').value=currentUser.addr||'';$('cPhone').value=currentUser.phone||'';
+      switchRole(currentUser.role);
+    }
+    renderRests();renderMyOrders();
+    if(!currentUser)setTimeout(()=>{openReg();toast('👋 Bienvenido a FoodTrack Pro. Inicia sesión o crea una cuenta.')},500);
+  }catch(e){API_TOKEN='';localStorage.removeItem(DB_KEY);currentUser=null;renderRests();renderMyOrders();setTimeout(()=>{openReg();toast('No se pudo recuperar la sesión. Inicia sesión de nuevo.','warn')},500);}
+}
+function showLogin(){$('regStep1').style.display='none';$('regStep2').style.display='none';$('loginPanel').style.display='block'}
+function showRegister(){$('regStep1').style.display='block';$('regStep2').style.display='none';$('loginPanel').style.display='none'}
+openReg=function(){$('m-reg').classList.add('open');showLogin()};
+async function hashPassword(value){if(!crypto.subtle)throw new Error('Usa la aplicación desde HTTPS o localhost para crear contraseñas protegidas.');const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function loginAccount(){try{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:$('loginPhone').value.trim(),password:$('loginPassword').value})});API_TOKEN=result.token;localStorage.setItem(DB_KEY,API_TOKEN);currentUser=result.user;lastEventId=0;const d=await api('/api/state');if(Array.isArray(d.restaurants))restaurants=d.restaurants;if(Array.isArray(d.orders))orders=d.orders;if(Array.isArray(d.myDeliveries))myDeliveries=d.myDeliveries;if(Array.isArray(d.notifications))notifications=d.notifications;if(currentUser.role==='admin'&&(!Array.isArray(d.restaurants)||!d.restaurants.length)){await api('/api/state/bootstrap',{method:'POST',body:JSON.stringify({restaurants})});}afterLogin();await primePrivateEvents();if(currentUser.role==='dueno')requestOwnerAlerts();renderRests();renderMyOrders()}catch(e){toast(e.message,'warn')}}
+function afterLogin(){closeM('m-reg');$('userChip').textContent='👤 '+currentUser.name.split(' ')[0]+' · '+({admin:'Administrador',dueno:'Dueño',cliente:'Cliente',repartidor:'Repartidor'}[currentUser.role]||currentUser.role);$('logoutBtn').style.display='inline-block';$('profileBtn').style.display='inline-block';$('bellBtn').style.display='inline-block';$('pushBtn').style.display=['dueno','cliente'].includes(currentUser.role)?'inline-block':'none';$('pushBtn').textContent='🔔 Activar avisos'; $('cName').value=currentUser.name;$('cAddr').value=currentUser.addr||'';$('cPhone').value=currentUser.phone;persist();switchRole(currentUser.role);const qrBusiness=new URLSearchParams(location.search).get('business');if(qrBusiness&&currentUser.role==='cliente'){const target=restaurants.find(x=>String(x.id)===String(qrBusiness));if(target){history.replaceState(null,'',location.pathname);setTimeout(()=>openRest(Number(target.id)),350);}}toast('Bienvenido, '+currentUser.name,'ok')}
+sendCode=async function(){const n=$('rName').value.trim(),un=$('rUsername').value.trim(),a=$('rAddr').value.trim(),ph=$('rPhone').value.trim(),pw=$('rPassword').value;if(!n||!un||!a||!ph||!pw)return toast('Completa nombre, usuario, dirección, teléfono y contraseña','warn');if(pw.length<4)return toast('La contraseña debe tener al menos 4 caracteres','warn');try{const result=await api('/api/auth/register',{method:'POST',body:JSON.stringify({name:n,username:un,address:a,phone:ph,password:pw})});API_TOKEN=result.token;localStorage.setItem(DB_KEY,API_TOKEN);currentUser=result.user;await api('/api/state');afterLogin();await primePrivateEvents();addNotif('Cuenta creada y guardada en la base de datos.');renderRests();renderMyOrders()}catch(e){toast(e.message,'warn')}};
+verifyCodeFn=function(){loginAccount()};
+function startDriverGPS(){if(!API_TOKEN)return toast('Inicia sesión como repartidor para compartir GPS','warn');if(!navigator.geolocation)return toast('Este navegador no admite geolocalización','warn');if(!window.isSecureContext)return toast('El GPS requiere HTTPS o localhost','warn');$('gpsState').textContent='Solicitando permiso…';driverWatch=navigator.geolocation.watchPosition(async pos=>{driverCoords={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy),at:new Date().toISOString()};$('gpsState').textContent='GPS activo · precisión ±'+driverCoords.accuracy+' m';$('gpsMap').innerHTML='📍 '+driverCoords.lat.toFixed(5)+', '+driverCoords.lng.toFixed(5)+'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+driverCoords.lat+','+driverCoords.lng+'">Abrir ubicación en Google Maps</a>';try{await api('/api/location',{method:'POST',body:JSON.stringify(driverCoords)})}catch(e){toast('No se pudo enviar la ubicación: '+e.message,'warn')}},err=>{$('gpsState').textContent='No se pudo obtener ubicación';toast(err.message,'warn')},{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}
+function stopDriverGPS(){if(driverWatch!==null)navigator.geolocation.clearWatch(driverWatch);driverWatch=null;$('gpsState').textContent='GPS apagado';}
+
+async function logoutAccount(){try{try{const reg=await navigator.serviceWorker?.getRegistration('/');const sub=foodtrackPushSubscription||(reg?await reg.pushManager.getSubscription():null);if(sub){await api('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})});}foodtrackPushSubscription=null;}catch(_){}if(driverWatch!==null)stopDriverGPS();API_TOKEN='';currentUser=null;localStorage.removeItem(DB_KEY);role='cliente';restaurants=[];orders=[];myDeliveries=[];$('userChip').textContent='Iniciar sesión';$('logoutBtn').style.display='none';$('profileBtn').style.display='none';$('bellBtn').style.display='none';$('pushBtn').style.display='none';document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$('v-cliente').classList.add('active');renderRests();openReg();showLogin();toast('Sesión cerrada.','ok')}catch(e){toast(e.message,'warn')}}
+async function adminCreateUser(){try{const body={name:$('uName').value.trim(),username:$('uUsername').value.trim(),phone:$('uPhone').value.trim(),address:$('uAddress').value.trim(),password:$('uPassword').value,role:$('uRole').value,activationStart:$('uActivationStart').value,activationEnd:$('uActivationEnd').value};if(!body.name||!body.username||!body.phone||!body.password||!body.activationStart||!body.activationEnd)return toast('Completa los datos y el período de activación desde/hasta.','warn');if(body.activationEnd<body.activationStart)return toast('La fecha final no puede ser anterior a la fecha inicial.','warn');const result=await api('/api/admin/users',{method:'POST',body:JSON.stringify(body)});['uName','uUsername','uPhone','uAddress','uPassword','uActivationStart','uActivationEnd'].forEach(id=>$(id).value='');toast('Cuenta '+result.user.role+' creada. Usuario: '+result.user.username,'ok');renderAdminUsers()}catch(e){toast('No se pudo crear la cuenta: '+e.message,'warn')}}
+function activationStatusLabel(u){if(u.account_status==='blocked')return 'BLOQUEADA';if(!['dueno','repartidor'].includes(u.role))return 'ACTIVA';if(!u.activation_start||!u.activation_end)return 'SIN PERÍODO';const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');if(today<String(u.activation_start).slice(0,10))return 'PENDIENTE';if(today>String(u.activation_end).slice(0,10))return 'VENCIDA';return 'ACTIVA';}
+async function renderAdminUsers(){const box=$('adminUsers');if(!box)return;try{const rows=await api('/api/admin/users');box.innerHTML=rows.length?'<h3>Cuentas registradas</h3>'+rows.map(u=>`<div class="menu-item"><b>${u.name}</b> · ${u.role} · <b>${activationStatusLabel(u)}</b><br><span class="mut">Usuario: ${u.username} · Teléfono: ${u.phone}${u.activation_start?' · Activa desde '+String(u.activation_start).slice(0,10):''}${u.activation_end?' hasta '+String(u.activation_end).slice(0,10):(!u.activation_start?' · Sin período configurado':'')}${u.blocked_at?' · Bloqueada: '+new Date(u.blocked_at).toLocaleString():''}</span><div class="row" style="margin-top:7px"><button class="btn small ghost" onclick="adminEditUser(${u.id})">Modificar</button>${u.account_status==='blocked'?`<button class="btn small ok" onclick="adminUnblockUser(${u.id})">Desbloquear</button>`:`<button class="btn small warn" onclick="adminBlockUser(${u.id})">Bloquear</button>`}<button class="btn small bad" onclick="adminDeleteUser(${u.id})">Eliminar permanentemente</button></div></div>`).join(''):'<p class="mut">No hay cuentas todavía.</p>';const owners=rows.filter(u=>u.role==='dueno'&&u.account_status==='active');$('assignOwner').innerHTML='<option value="">Sin asignar</option>'+owners.map(u=>`<option value="${u.id}">${u.name} (@${u.username})</option>`).join('');$('assignRest').innerHTML=restaurants.map(r=>`<option value="${r.id}">${r.name}</option>`).join('')||'<option value="">No hay negocios</option>'}catch(e){box.innerHTML='<p class="mut">'+e.message+'</p>'}}
+function readImageFile(file){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('Selecciona un archivo de imagen.'));if(file.size>12*1024*1024)return reject(new Error('La imagen original debe pesar menos de 12 MB.'));const reader=new FileReader();reader.onerror=()=>reject(new Error('No se pudo leer la imagen.'));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('El archivo de imagen no es válido.'));img.onload=()=>{const max=1400,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.82));};img.src=String(reader.result);};reader.readAsDataURL(file);});}
+function togglePasswordField(id,btn){const el=$(id);el.type=el.type==='password'?'text':'password';btn.textContent=el.type==='password'?'Mostrar':'Ocultar'}
+function openProfile(){if(!currentUser)return;api('/api/me').then(d=>{const u=d.user;$('pName').value=u.name||'';$('pUsername').value=u.username||'';$('pPhone').value=u.phone||'';$('pAddress').value=u.addr||'';$('m-profile').classList.add('open')}).catch(e=>toast(e.message,'warn'))}
+async function saveProfile(){try{const d=await api('/api/me',{method:'PUT',body:JSON.stringify({name:$('pName').value,username:$('pUsername').value,phone:$('pPhone').value,address:$('pAddress').value})});currentUser=d.user;$('userChip').textContent='👤 '+currentUser.name.split(' ')[0]+' · '+({admin:'Administrador',dueno:'Dueño',cliente:'Cliente',repartidor:'Repartidor'}[currentUser.role]);closeM('m-profile');toast('Perfil actualizado.','ok')}catch(e){toast(e.message,'warn')}}
+async function changeMyPassword(){try{await api('/api/me/password',{method:'PUT',body:JSON.stringify({currentPassword:$('pCurrentPassword').value,newPassword:$('pNewPassword').value})});$('pCurrentPassword').value='';$('pNewPassword').value='';toast('Contraseña cambiada.','ok')}catch(e){toast(e.message,'warn')}}
+async function adminBlockUser(id){const reason=prompt('Motivo del bloqueo (opcional):')||'';if(!confirm('¿Bloquear esta cuenta? Se conservarán sus datos.'))return;try{await api('/api/admin/users/'+id+'/block',{method:'POST',body:JSON.stringify({reason})});toast('Cuenta bloqueada.','ok');renderAdminUsers()}catch(e){toast(e.message,'warn')}}
+async function adminUnblockUser(id){try{await api('/api/admin/users/'+id+'/unblock',{method:'POST'});toast('Cuenta reactivada.','ok');renderAdminUsers()}catch(e){toast(e.message,'warn')}}
+async function adminDeleteUser(id){if(!confirm('ATENCIÓN: eliminar esta cuenta permanentemente. Esta acción no se puede deshacer. ¿Continuar?'))return;try{await api('/api/admin/users/'+id,{method:'DELETE'});toast('Cuenta eliminada. Los registros de pedidos históricos se mantienen en el registro operativo.','ok');renderAdminUsers()}catch(e){toast(e.message,'warn')}}
+async function adminEditUser(id){try{const rows=await api('/api/admin/users');const u=rows.find(x=>Number(x.id)===Number(id));if(!u)return;const name=prompt('Nombre completo:',u.name);if(name===null)return;const username=prompt('Usuario:',u.username);if(username===null)return;const phone=prompt('Teléfono:',u.phone);if(phone===null)return;const address=prompt('Dirección:',u.addr||'');if(address===null)return;const role=prompt('Rol (cliente, dueno, repartidor):',u.role);if(role===null)return;let activationStart=u.activation_start?String(u.activation_start).slice(0,10):new Date().toISOString().slice(0,10),activationEnd=u.activation_end?String(u.activation_end).slice(0,10):'';if(role==='dueno'||role==='repartidor'){activationStart=prompt('Cuenta activa desde (AAAA-MM-DD):',activationStart);if(activationStart===null)return;activationEnd=prompt('Cuenta activa hasta (AAAA-MM-DD):',activationEnd);if(activationEnd===null)return;}const newPassword=prompt('Nueva contraseña (deja vacío para no cambiarla):','');await api('/api/admin/users/'+id,{method:'PUT',body:JSON.stringify({name,username,phone,address,role,activationStart,activationEnd,newPassword})});toast('Cuenta modificada.','ok');renderAdminUsers()}catch(e){toast(e.message,'warn')}}
+async function assignExistingRestaurant(){try{const id=$('assignRest').value,ownerId=$('assignOwner').value||null;if(!id)return toast('Selecciona un negocio.','warn');const result=await api('/api/admin/restaurants/'+encodeURIComponent(id)+'/owner',{method:'PUT',body:JSON.stringify({ownerId:ownerId?Number(ownerId):null})});restaurants=restaurants.map(r=>String(r.id)===String(id)?result.restaurant:r);toast(ownerId?'Negocio asignado al dueño.':'Se quitó la asignación del dueño.','ok');renderAdmin();}catch(e){toast(e.message,'warn')}}
+
+function commissionFor(o){return Number(o.total||0)*0.10}
+function renderFinance(){const valid=orders.filter(o=>o.status!=='cancelado');const gross=valid.reduce((s,o)=>s+Number(o.total||0),0),fee=valid.reduce((s,o)=>s+commissionFor(o),0);$('adminFinance').innerHTML='<div class="grid"><div><span class="mut">Ventas registradas</span><h2>'+fmt(gross)+'</h2></div><div><span class="mut">Comisión plataforma (10%)</span><h2 class="price">'+fmt(fee)+'</h2></div><div><span class="mut">Restaurantes (90%)</span><h2>'+fmt(gross-fee)+'</h2></div></div><p class="mut">Cálculo ilustrativo sobre pedidos no cancelados. No procesa cobros ni liquidaciones reales.</p>'}
+const oldRenderAdmin=renderAdmin;renderAdmin=function(){oldRenderAdmin();renderFinance();renderDriverLocations();renderAdminUsers();renderAdminBusinessStats();renderAdminBusinessQrs()};
+function renderAdminBusinessQrs(){const box=$('adminBusinessQrs');if(!box)return;box.innerHTML=restaurants.length?restaurants.map(r=>`<div class="qr-card"><img src="/api/qr/business/${encodeURIComponent(r.id)}.png" alt="QR ${r.name}"><b>${r.name}</b><a href="/api/qr/business/${encodeURIComponent(r.id)}.png" download="QR-Negocio-${r.id}.png">Descargar QR</a></div>`).join(''):'<p class="mut">Crea un negocio para generar su QR.</p>';}
+function renderAdminBusinessStats(){const box=$('adminBizStats');if(!box)return;box.innerHTML='<h3>Ventas e historial por negocio</h3>'+(restaurants||[]).map(r=>{const os=orders.filter(o=>String(o.restId)===String(r.id));const gross=os.filter(o=>o.status!=='cancelado').reduce((s,o)=>s+Number(o.total||0),0);return `<div class="menu-item"><b>${r.name}</b> · ${os.length} pedidos registrados · Ventas no canceladas: <b>${fmt(gross)}</b>${os.length?`<details style="margin-top:6px"><summary>Ver historial de pedidos</summary>${os.slice().reverse().map(o=>`<p class="mut" style="padding:5px 0;border-bottom:1px solid #eee">#${o.id} · ${new Date(o.createdAt||Date.now()).toLocaleString()} · ${o.client||'Cliente'} · ${fmt(o.total)} · ${o.status||'—'}<br>${(o.items||[]).map(i=>`${i.q}× ${i.n} (${i.l})`).join(', ')}</p>`).join('')}</details>`:''}</div>`}).join('')||'<p class="mut">Sin negocios registrados.</p>'}
+async function renderDriverLocations(){const box=$('driverLocations');if(!box)return;try{const rows=await api('/api/locations');box.innerHTML=rows.length?rows.map(x=>`<div class="menu-item"><b>${x.name}</b><p class="mut">${Number(x.lat).toFixed(5)}, ${Number(x.lng).toFixed(5)} · precisión ±${x.accuracy||'?'} m</p><a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}">Abrir en Google Maps</a><p class="mut">Actualizado: ${new Date(x.recorded_at).toLocaleString()}</p></div>`).join(''):'<p class="mut">Todavía no hay ubicaciones compartidas.</p>'}catch(e){box.innerHTML='<p class="mut">'+e.message+'</p>'}}
+const oldRenderRests=renderRests;renderRests=function(){const q=($('restSearch')?.value||'').toLowerCase(),cat=$('restFilter')?.value||'';$('restGrid').innerHTML=restaurants.filter(r=>!r.blocked&&(!q||(r.name+' '+r.desc+' '+r.menu.map(m=>m.n).join(' ')).toLowerCase().includes(q))&&(!cat||({burger:/burger|hamburg/i,pizza:/pizza/i,taco:/taco|mex/i,sushi:/sushi/i}[cat]).test(r.name+' '+r.desc))).map(r=>`<div class="card" onclick="openRest(${r.id})"><img src="${r.img}" onerror="this.src='https://placehold.co/500x260/ffe0d0/ff6b35?text=FoodTrack'"><div class="card-body"><h3>${r.name}</h3><p class="mut">${r.desc}</p>${r.svc.map(x=>`<span class="tag">${x}</span>`).join('')}<p style="margin-top:8px;color:var(--ok);font-size:.82rem">● Disponible</p></div></div>`).join('')||'<p class="mut">No encontramos restaurantes con esa búsqueda.</p>'};
+function wrapPersist(name){const fn=window[name];if(typeof fn!=='function')return;window[name]=function(...args){const result=fn.apply(this,args);persist();return result}}
+['adminRename','adminToggle','adminDelete','addNotif','toggleNotifs'].forEach(wrapPersist);
+/* ACTUALIZACIÓN INTEGRAL: horarios semanales, pedidos programados, facturación e idiomas. */
+let editingRestaurantId = null;
+const FT_DAYS = [['mon','Lunes'],['tue','Martes'],['wed','Miércoles'],['thu','Jueves'],['fri','Viernes'],['sat','Sábado'],['sun','Domingo']];
+function scheduleInputValue(hours, key) { return (Array.isArray(hours?.[key]) ? hours[key] : []).map(x => `${x.open}-${x.close}`).join(', '); }
+function renderWeeklyHoursEditor(hours={}) {
+  const box=$('weeklyHoursEditor'); if(!box)return;
+  box.innerHTML=FT_DAYS.map(([key,label])=>`<label class="hours-row">${label}<input data-hours-day="${key}" placeholder="08:00-12:00, 14:00-22:00" value="${scheduleInputValue(hours,key)}"></label>`).join('');
+}
+function readWeeklyHoursEditor() {
+  const result={};
+  document.querySelectorAll('[data-hours-day]').forEach(el=>{
+    const key=el.dataset.hoursDay, raw=el.value.trim(); result[key]=[];
+    if(!raw)return;
+    for(const part of raw.split(',')){
+      const m=part.trim().match(/^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/);
+      if(!m || !/^([01]\d|2[0-3]):[0-5]\d$/.test(m[1]) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(m[2]) || m[1]===m[2]) throw new Error(`Horario no válido en ${FT_DAYS.find(x=>x[0]===key)[1]}. Usa HH:MM-HH:MM.`);
+      result[key].push({open:m[1],close:m[2]});
+    }
+  });
+  return result;
+}
+function formatWeeklyHours(hours, legacyOpen, legacyClose) {
+  if(!hours || !Object.values(hours).some(v=>Array.isArray(v)&&v.length))return legacyOpen&&legacyClose?`Todos los días: ${legacyOpen}-${legacyClose}`:'Sin horario semanal configurado';
+  return FT_DAYS.map(([k,d])=>`${d}: ${scheduleInputValue(hours,k)||'cerrado'}`).join(' · ');
+}
+function openBizForm(isEdit, restaurantId) {
+  const isAdmin=currentUser?.role==='admin';
+  const r=isEdit ? (isAdmin ? restaurants.find(x=>String(x.id)===String(restaurantId)) : selectedOwnerRestaurant()) : null;
+  if(isEdit&&!r)return toast('No se encontró el negocio que deseas modificar.','warn');
+  if(!isAdmin&&!r)return toast('Tu administrador debe crear y asignarte un negocio.','warn');
+  editingRestaurantId=r?String(r.id):null; editBiz=Boolean(r);
+  $('bizTitle').textContent=editBiz?'✏️ Modificar negocio':'🏪 Crear negocio';
+  $('bName').value=r?.name||'';$('bDesc').value=r?.desc||'';$('bImg').value=r&&!String(r.img||'').startsWith('data:')?(r.img||''):'';$('bImgFile').value='';
+  $('bSvc').value=(r?.svc||[]).join(', ');$('bPhone').value=r?.phone||'';$('bWhatsapp').value=r?.whatsapp||'';$('bAddress').value=r?.address||'';
+  $('bActive').checked=r?.isOpen!==false;
+  $('bPrepMinutes').value=Number(r?.prepMinutes)||15;$('bDeliveryMinutes').value=Number(r?.deliveryMinutes ?? 30);
+  let initialHours=r?.hours||{};
+  if(r&&!Object.values(initialHours).some(v=>Array.isArray(v)&&v.length)&&!r.hoursConfigured){
+    const legacyOpen=r.openTime||'00:00',legacyClose=r.closeTime||'23:59';
+    initialHours=Object.fromEntries(FT_DAYS.map(([k])=>[k,[{open:legacyOpen,close:legacyClose}]]));
+  }
+  renderWeeklyHoursEditor(initialHours);
+  const ownerLabel=$('bOwner')?.closest('label'); if(ownerLabel)ownerLabel.style.display=isAdmin?'block':'none';
+  if(isAdmin){$('bOwner').value=r?.ownerId?String(r.ownerId):'';api('/api/admin/users').then(rows=>{$('bOwner').innerHTML='<option value="">Sin asignar</option>'+rows.filter(u=>u.role==='dueno'&&u.account_status==='active').map(u=>`<option value="${u.id}">${u.name} (@${u.username})</option>`).join('');$('bOwner').value=r?.ownerId?String(r.ownerId):'';}).catch(()=>{});}
+  $('m-biz').classList.add('open');
+}
+async function saveBiz(){
+  try{
+    const file=$('bImgFile').files[0], uploaded=file?await readImageFile(file):'';
+    const name=$('bName').value.trim(),desc=$('bDesc').value.trim(),img=uploaded||$('bImg').value.trim();
+    const svc=$('bSvc').value.split(',').map(x=>x.trim()).filter(Boolean),phone=$('bPhone').value.trim(),whatsapp=$('bWhatsapp').value.trim(),address=$('bAddress').value.trim();
+    if(!name)return toast('El nombre del negocio es obligatorio.','warn');
+    const hours=readWeeklyHoursEditor(),prepMinutes=Math.max(15,Math.min(240,Number($('bPrepMinutes').value)||15)),deliveryMinutes=Math.max(0,Math.min(240,Number($('bDeliveryMinutes').value)||0));
+    const body={name,desc:desc||'Nuevo negocio',img,svc:svc.length?svc:['Delivery propio'],phone,whatsapp,address,hours,prepMinutes,deliveryMinutes,isOpen:$('bActive').checked};
+    if(editingRestaurantId){
+      if(currentUser?.role==='admin')body.ownerId=$('bOwner').value?Number($('bOwner').value):null;
+      const data=await api('/api/restaurants/'+encodeURIComponent(editingRestaurantId),{method:'PUT',body:JSON.stringify(body)});
+      restaurants=restaurants.map(x=>String(x.id)===String(editingRestaurantId)?data.restaurant:x);
+      toast('Negocio actualizado y guardado.','ok');
+    }else{
+      if(currentUser?.role!=='admin')throw new Error('Solo el administrador puede crear negocios.');
+      body.ownerId=$('bOwner').value?Number($('bOwner').value):null;
+      const result=await api('/api/restaurants',{method:'POST',body:JSON.stringify(body)});restaurants.push(result.restaurant);
+      toast('Negocio creado. Ya puedes asignarle un dueño.','ok');
+    }
+    closeM('m-biz');if(role==='admin')renderAdmin();if(role==='dueno')renderOwner();renderRests();
+  }catch(e){toast('No se pudo guardar el negocio: '+e.message,'warn');}
+}
+function renderOwner(){
+  const sel=$('ownerSel'),mine=restaurants.filter(r=>Number(r.ownerId)===Number(currentUser?.id));if($('alertTone'))$('alertTone').value=alertToneName();
+  sel.innerHTML=mine.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');sel.style.display=mine.length>1?'block':'none';
+  if(!mine.length){$('ownerInfo').innerHTML='<p class="mut">Todavía no tienes un negocio asignado. Solicita al administrador que cree el negocio y lo asigne a tu cuenta.</p>';$('ownerStats').innerHTML='';$('ownerMenu').innerHTML='<p class="mut">Cuando tengas un negocio asignado podrás administrar aquí tus platos y precios.</p>';$('ownerOrders').innerHTML='<p class="mut">Todavía no hay pedidos.</p>';return;}
+  const prev=sel.value;if(prev&&mine.some(x=>String(x.id)===String(prev)))sel.value=prev;const r=selectedOwnerRestaurant();
+  const billing=r.billing;let billingLine='';if(billing){const due=String(billing.due_on).slice(0,10);const graceDate=new Date(due+'T00:00:00');graceDate.setDate(graceDate.getDate()+Number(billing.grace_days||7));const graceText=`hasta ${graceDate.toLocaleDateString()}`;const today=new Date();today.setHours(0,0,0,0);const dueDate=new Date(due+'T00:00:00');const daysLeft=Math.round((dueDate-today)/86400000);billingLine=`<p class="mut">Suscripción: ${billing.plan_name} · ${fmt(billing.fee)} ${billing.currency} · Vence ${due}</p>${billing.status==='grace'?`<p style="color:#a65c00"><b>Pago pendiente.</b> Tu período de gracia termina ${graceText}.</p>`:billing.status==='suspended'?'<p style="color:#b42318"><b>Negocio suspendido por impago.</b> Contacta con administración y registra el pago para reactivarlo.</p>':daysLeft<=3?`<p style="color:#a65c00"><b>Atención:</b> tu cuota vence ${daysLeft===0?'hoy':daysLeft===1?'mañana':'en '+daysLeft+' días'}.</p>`:'<p class="mut">Suscripción al día. Después del vencimiento hay 7 días de gracia para registrar el pago.</p>'}`;}
+  $('ownerInfo').innerHTML=`<p><b>${r.name}</b>${r.blocked?' <span class="status st-recibido">Bloqueado por administración</span>':''}${r.subscriptionBlocked?' <span class="status st-recibido">Suspendido por cuota pendiente</span>':''} — ${r.desc||''}</p><p class="mut" style="margin-top:4px">Servicios: ${(r.svc||[]).join(' · ')}</p><p class="mut">Dirección: ${r.address||'No configurada'}</p><p class="mut">Teléfono: ${r.phone||'No configurado'} · WhatsApp: ${r.whatsapp||'No configurado'}</p><p class="mut">${formatWeeklyHours(r.hours,r.openTime,r.closeTime)}</p><p class="mut">Preparación: ${Number(r.prepMinutes)||15} min · Trayecto estimado: ${Number(r.deliveryMinutes ?? 30)} min</p><div class="theme-tools"><label>Fondo <input id="themeBg" type="color" value="${r.theme?.background||'#ffffff'}"></label><label>Texto <input id="themeText" type="color" value="${r.theme?.text||'#20242a'}"></label><label>Color principal <input id="themeAccent" type="color" value="${r.theme?.accent||'#ff6b35'}"></label><button class="btn small" onclick="saveRestaurantTheme(${r.id})">Guardar diseño</button></div><div class="qr-card"><img src="/api/qr/business/${encodeURIComponent(r.id)}.png" alt="QR de ${r.name}"><b>QR de ${r.name}</b><a href="/api/qr/business/${encodeURIComponent(r.id)}.png" download="QR-Negocio-${r.id}.png">Descargar QR</a></div>${billingLine}`;
+  renderOwnerStats(r);renderOwnerOrders();renderOwnerMenu(r);initAlertControls();
+}
+function toggleOrderSchedule(){
+  const later=$('orderScheduleMode').value==='later';$('scheduledOrderBox').style.display=later?'block':'none';
+  if(later){const min=new Date(Date.now()+15*60000);min.setSeconds(0,0);min.setMinutes(Math.ceil(min.getMinutes()/5)*5);const value=new Date(min.getTime()-min.getTimezoneOffset()*60000).toISOString().slice(0,16);$('scheduledFor').min=value;if(!$('scheduledFor').value)$('scheduledFor').value=value;}
+}
+async function placeOrder(){
+  const name=$('cName').value.trim(),addr=$('cAddr').value.trim(),phone=$('cPhone').value.trim();
+  if(!name||!addr||!phone)return toast('Completa nombre, dirección y teléfono.','warn');
+  let scheduledFor=null;
+  if($('orderScheduleMode').value==='later'){
+    const raw=$('scheduledFor').value,dt=raw?new Date(raw):null;
+    if(!dt||Number.isNaN(dt.getTime())||dt.getTime()<Date.now()+15*60000)return toast('Selecciona una hora con al menos 15 minutos de antelación.','warn');
+    scheduledFor=dt.toISOString();
+  }
+  const body={rest:currentRest.name,restId:currentRest.id,client:name,phone,addr,pay:$('cPay').value,items:cart.map(c=>({...c})),total:cart.reduce((v,c)=>v+c.p*c.q,0),scheduledFor};
+  try{
+    const saved=await api('/api/orders',{method:'POST',body:JSON.stringify(body)});orders.push(saved);closeM('m-cart');cart=[];updateCartBar();
+    $('orderScheduleMode').value='now';toggleOrderSchedule();addNotif(`✅ Pedido #${saved.id} enviado a ${saved.rest}.`);
+    toast(`Pedido #${saved.id} realizado. El negocio recibió tu solicitud.`,'ok');renderMyOrders();
+  }catch(e){toast('No se pudo registrar el pedido: '+e.message,'warn');}
+}
+function renderMyOrders(){
+  const box=$('myOrders');if(!box)return;
+  box.innerHTML=orders.length?orders.slice().reverse().map(o=>{
+    const timing=o.scheduledFor?`Hora solicitada para que esté listo: ${new Date(o.scheduledFor).toLocaleString()}`:`Solicitado: ${o.t||new Date(o.createdAt||Date.now()).toLocaleTimeString()}`;
+    const eta=o.deliveryEtaAt?` · Entrega estimada: ${new Date(o.deliveryEtaAt).toLocaleTimeString()}`:'';
+    return `<p style="padding:9px 0;border-bottom:1px solid #eee;font-size:.9rem"><b>#${o.id}</b> · ${o.rest} · ${fmt(o.total)} · <span class="status st-${o.status}">${stTxt[o.status]||o.status}</span><br><span class="mut">${timing}${eta}</span><br>${o.pay==='Efectivo'?'<span class="tag">💵 Efectivo</span>':'<span class="tag">💳 Verifone en entrega</span>'} <button class="hist" onclick="alert('${(o.items||[]).map(i=>i.q+'× '+i.n+' ('+i.l+')').join('\\n')}')">Ver detalle</button></p>`;
+  }).join(''):'<p class="mut">Aún no has hecho pedidos.</p>';
+}
+async function clearMyOrderHistory(){
+  if(!currentUser||currentUser.role!=='cliente')return toast('Inicia sesión como cliente.','warn');
+  if(!orders.length)return toast('No hay pedidos que ocultar.','warn');
+  if(!confirm('¿Ocultar todo tu historial de pedidos de esta cuenta? Los pedidos y registros del negocio se conservarán.'))return;
+  try{const result=await api('/api/me/orders/history',{method:'DELETE'});orders=[];renderMyOrders();toast(`${result.hidden} pedidos ocultados de tu historial. Los registros se conservaron.`,'ok');}
+  catch(e){toast(e.message,'warn');}
+}
+function orderTimeLabel(o){
+  if(o.scheduledFor)return '🕒 Programado para '+new Date(o.scheduledFor).toLocaleString();
+  return '⚡ Lo antes posible · listo estimado '+(o.readyAt?new Date(o.readyAt).toLocaleTimeString(): 'según preparación');
+}
+function renderOwnerOrders(){
+  const r=selectedOwnerRestaurant(),mine=r?orders.filter(o=>String(o.restId)===String(r.id)&&!['entregado','cancelado'].includes(o.status)):[];
+  $('ownerOrders').innerHTML=mine.length?mine.map(o=>`<p style="padding:10px 0;border-bottom:1px solid #eee;font-size:.9rem"><b>#${o.id}</b> · ${o.client} · ${o.phone} · ${fmt(o.total)} · <b>${o.pay}</b> · <span class="status st-${o.status}">${stTxt[o.status]||o.status}</span><br><b style="color:#b34c20">${orderTimeLabel(o)}</b>${o.deliveryEtaAt?`<br><span class="mut">Entrega domicilio estimada: ${new Date(o.deliveryEtaAt).toLocaleTimeString()}</span>`:''}<br><span class="mut" style="font-size:.82rem">${(o.items||[]).map(i=>i.q+'× '+i.n+' ('+i.l+')').join(', ')} → ${o.addr}</span><br>${o.status==='recibido'?`<button class="btn small warn" onclick="setStatus(${o.id},'preparacion')">Aceptar y preparar 🍳</button> <button class="btn small bad" onclick="cancelOrder(${o.id})">Rechazar ✕</button>`:''}${o.status==='preparacion'?`<button class="btn small blu" onclick="setStatus(${o.id},'listo')">Marcar listo ✅</button>`:''}${o.status==='listo'?'<span class="mut">Esperando repartidor…</span>':''}${o.status==='aceptado'?`<span class="mut">Repartidor asignado: ${o.driverName||'en camino'} · entrega en curso</span>`:''}</p>`).join(''):'<p class="mut">No hay pedidos nuevos.</p>';
+}
+renderRests = function(){
+  const q=($('restSearch')?.value||'').trim().toLowerCase(),cat=$('restFilter')?.value||'';
+  const filtered=restaurants.filter(r=>!r.blocked&&!r.ownerSuspended&&!r.subscriptionBlocked&&r.isOpen!==false&&(!q?r.openNow!==false:(r.name+' '+(r.desc||'')+' '+(r.menu||[]).map(m=>m.n).join(' ')).toLowerCase().includes(q))&&(!cat||({burger:/burger|hamburg/i,pizza:/pizza/i,taco:/taco|mex/i,sushi:/sushi/i}[cat]||/.*/).test(r.name+' '+(r.desc||''))));
+  $('restGrid').innerHTML=filtered.map(r=>`<div class="card" onclick="openRest(${r.id})"><img src="${r.img||''}" onerror="this.src='https://placehold.co/500x260/ffe0d0/ff6b35?text=FoodTrack'"><div class="card-body"><h3>${r.name}</h3><p class="mut">${r.desc||''}</p>${(r.svc||[]).map(x=>`<span class="tag">${x}</span>`).join('')}<p style="margin-top:8px;font-size:.82rem;color:${r.openNow===false?'#b7791f':'var(--ok)'}">${r.openNow===false?'● Cerrado · '+(r.nextOpen?(r.nextOpen.dayOffset===1?'abre mañana':r.nextOpen.dayOffset===0?'abre hoy':'abre el '+r.nextOpen.day)+' a las '+r.nextOpen.time:'consulta el horario'):'● Abierto'}</p></div></div>`).join('')||'<p class="mut">No encontramos restaurantes abiertos o coincidentes con esa búsqueda.</p>';
+};
+function fmtTimeForOwner(value){return value?new Date(value).toLocaleString():'—';}
+function alertToneName(){return localStorage.getItem('foodtrack_alert_tone')||'siren';}
+function alertVolumeLevel(){return Math.max(.25,Math.min(1,Number(localStorage.getItem('foodtrack_alert_volume')||.95)));}
+function saveAlertTone(tone){localStorage.setItem('foodtrack_alert_tone',tone);toast('Tono de avisos guardado.','ok');}
+function saveAlertVolume(value){const v=Math.max(30,Math.min(100,Number(value)||95));localStorage.setItem('foodtrack_alert_volume',String(v/100));}
+function playNewOrderTone(){
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!alertAudioContext)alertAudioContext=new AC();if(alertAudioContext.state==='suspended')alertAudioContext.resume();
+    const patterns={urgent:[[880,.18],[660,.18],[990,.32],[1200,.22]],bell:[[1046,.32],[784,.42],[1046,.32]],double:[[740,.2],[740,.2],[988,.32],[988,.32]],siren:[[520,.24],[980,.24],[520,.24],[1100,.3]],soft:[[523,.24],[659,.35]]};
+    const pattern=patterns[alertToneName()]||patterns.siren, volume=alertVolumeLevel();let t=alertAudioContext.currentTime+.03;
+    for(let repeat=0;repeat<6;repeat++){for(const [freq,duration] of pattern){const osc=alertAudioContext.createOscillator(),gain=alertAudioContext.createGain();osc.type='square';osc.frequency.value=freq;gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.025);gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain);gain.connect(alertAudioContext.destination);osc.start(t);osc.stop(t+duration+.025);t+=duration+.08;}t+=.16;}
+  }catch(e){console.warn('Audio de alerta no disponible',e);}
+}
+function playTestAlert(){playNewOrderTone();if(navigator.vibrate)navigator.vibrate([500,180,500,180,900]);}
+function initAlertControls(){const t=$('alertTone');if(t)t.value=alertToneName();const v=$('alertVolume');if(v)v.value=Math.round(alertVolumeLevel()*100);}
+function alertNewOrder(ev){
+  const p=ev.payload||{},scheduled=p.scheduledFor?` · Solicitado para ${new Date(p.scheduledFor).toLocaleString()}`:' · Lo antes posible';
+  const msg=`Nuevo pedido #${p.orderId} · ${p.rest||'Tu negocio'} · ${fmt(p.total||0)}${scheduled}`;
+  playNewOrderTone();if(navigator.vibrate)navigator.vibrate([350,150,350,150,600]);
+  if('Notification'in window&&Notification.permission==='granted'){try{new Notification('FoodTrack · Pedido nuevo',{body:msg,icon:'./icon-192.png',tag:'foodtrack-order-'+p.orderId});}catch(_){}}
+  toast('🔔 '+msg,'ok');
+}
+async function renderAdminBilling(){
+  const box=$('adminBilling');if(!box||currentUser?.role!=='admin')return;
+  try{const rows=await api('/api/admin/billing');box.innerHTML=rows.length?rows.map(x=>{
+    const b=x.billing,st=b?.status||'Sin configurar',statusClass=st==='suspended'?'st-recibido':st==='grace'?'st-recibido':'st-entregado';
+    return `<div class="menu-item"><b>${x.restaurant_name}</b> · <span class="status ${statusClass}">${st==='active'?'Al día':st==='grace'?'En período de gracia':st==='suspended'?'Suspendido por impago':'Sin configurar'}</span><br><span class="mut">Alta del negocio: ${x.business_created_at?new Date(x.business_created_at).toLocaleDateString():'anterior a esta versión'}</span><br><span class="mut">${b?`Plan ${b.plan_name} · Cuota ${fmt(b.fee)} ${b.currency} · Alta del plan ${String(b.started_on).slice(0,10)} · Vence ${String(b.due_on).slice(0,10)} · Gracia ${b.grace_days} días`:'No hay cuota ni vencimiento configurados.'}</span><div class="row" style="margin-top:7px"><button class="btn small ghost" onclick="adminConfigureBilling('${x.restaurant_id}')">${b?'Modificar plan':'Configurar plan'}</button>${b?`<button class="btn small ok" onclick="adminRecordPayment('${x.restaurant_id}',${Number(b.fee)||0},'${String(b.due_on).slice(0,10)}')">Registrar pago</button>`:''}</div>${x.payments?.length?`<small class="mut">Último pago: ${new Date(x.payments[0].paid_at).toLocaleDateString()} · ${fmt(x.payments[0].amount)} · cubierto hasta ${String(x.payments[0].covered_until).slice(0,10)}</small>`:''}</div>`;
+  }).join(''):'<p class="mut">No hay negocios registrados.</p>';}
+  catch(e){box.innerHTML='<p class="mut">'+e.message+'</p>';}
+}
+function datePlusMonth(value){const d=value?new Date(value+'T12:00:00'):new Date();d.setMonth(d.getMonth()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+async function adminConfigureBilling(id){
+  const current=(await api('/api/admin/billing')).find(x=>String(x.restaurant_id)===String(id))?.billing;
+  const plan=prompt('Nombre del plan:',current?.plan_name||'Mensual');if(plan===null)return;
+  const fee=prompt('Cuota del plan:',current?.fee??'0');if(fee===null)return;
+  const startedOn=prompt('Fecha de alta del plan (AAAA-MM-DD):',current?String(current.started_on).slice(0,10):new Date().toISOString().slice(0,10));if(startedOn===null)return;
+  const dueOn=prompt('Fecha de vencimiento (AAAA-MM-DD):',current?String(current.due_on).slice(0,10):datePlusMonth());if(dueOn===null)return;
+  try{await api('/api/admin/billing/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({planName:plan,fee:Number(fee),startedOn,dueOn,currency:current?.currency||'EUR'})});toast('Suscripción guardada.','ok');renderAdminBilling();}
+  catch(e){toast(e.message,'warn');}
+}
+async function adminRecordPayment(id,fee,due){
+  const amount=prompt('Importe recibido:',String(fee));if(amount===null)return;
+  const coveredUntil=prompt('Nueva fecha cubierta / vencimiento (AAAA-MM-DD):',datePlusMonth(due));if(coveredUntil===null)return;
+  const method=prompt('Método de pago (efectivo, transferencia, etc.):','');if(method===null)return;
+  const reference=prompt('Referencia o comprobante (opcional):','')||'';
+  try{await api('/api/admin/billing/'+encodeURIComponent(id)+'/payments',{method:'POST',body:JSON.stringify({amount:Number(amount),coveredUntil,method,reference})});toast('Pago registrado y negocio reactivado.','ok');renderAdminBilling();const st=await api('/api/state');if(Array.isArray(st.restaurants))restaurants=st.restaurants;}
+  catch(e){toast(e.message,'warn');}
+}
+function adminEditBiz(id){openBizForm(true,id);}
+
+// Entregas sincronizadas en el servidor: ningún pedido queda aceptado solo en memoria del navegador.
+async function acceptOrder(id){
+  try{const data=await api('/api/orders/'+encodeURIComponent(id)+'/claim',{method:'POST'});
+    orders=orders.filter(o=>String(o.id)!==String(id));
+    myDeliveries=[...(myDeliveries||[]).filter(o=>String(o.id)!==String(id)),data.order];
+    renderRepartidor();toast(`Pedido #${id} asignado a tu cuenta. Dirígete al negocio para recogerlo.`,'ok');
+  }catch(e){toast(e.message,'warn');}
+}
+async function completeDelivery(id){
+  try{const data=await api('/api/orders/'+encodeURIComponent(id)+'/delivered',{method:'POST'});
+    myDeliveries=(myDeliveries||[]).map(o=>String(o.id)===String(id)?data.order:o);
+    renderRepartidor();toast(`Pedido #${id} marcado como entregado.`,'ok');
+  }catch(e){toast(e.message,'warn');}
+}
+function renderRepartidor(){
+  const av=$('avail')?.checked,available=(orders||[]).filter(o=>o.status==='listo'&&!o.driverId);
+  $('availOrders').innerHTML=av?(available.length?available.map(o=>`<p style="padding:9px 0;border-bottom:1px solid #eee;font-size:.9rem"><b>#${o.id}</b> · <span class="status st-disponible">Disponible</span><br>📍 Recoger: <b>${o.rest}</b><br>🏠 Entregar: ${o.addr} (${o.client} · ${o.phone})<br>💰 Total a cobrar: <b>${fmt(o.total)}</b> · ${o.pay}<button class="btn small ok" style="margin-top:6px" onclick="acceptOrder('${String(o.id).replace(/'/g,'')}')">Aceptar pedido 🛵</button></p>`).join(''):'<p class="mut">No hay pedidos disponibles por ahora.</p>'):'<p class="mut">Estás <b>desconectado</b>. Activa la disponibilidad para recibir pedidos.</p>';
+  const deliveries=myDeliveries||[];
+  $('myDeliveries').innerHTML=deliveries.length?deliveries.slice().reverse().map(o=>`<p style="padding:9px 0;border-bottom:1px solid #eee;font-size:.9rem"><b>#${o.id}</b> · ${o.rest} → ${o.addr} · ${fmt(o.total)} · <span class="status st-${o.status}">${stTxt[o.status]||o.status}</span>${o.status==='aceptado'?`<br><button class="btn small ok" onclick="completeDelivery('${String(o.id).replace(/'/g,'')}')">Confirmar entrega ✅</button>`:''}${o.status==='entregado'?'<br><span class="mut">Entrega completada</span>':''}</p>`).join(''):'<p class="mut">Aún no has aceptado entregas.</p>';
+}
+const renderAdminBeforeFT = renderAdmin;
+renderAdmin=function(){renderAdminBeforeFT();const box=$('adminList');if(box)box.innerHTML=restaurants.map(r=>`<div class="menu-item"><div class="top"><div class="info"><b>${r.name}</b> ${r.blocked||r.subscriptionBlocked?'<span class="status st-recibido">⛔ Bloqueado</span>':'<span class="status st-entregado">✅ Activo</span>'}<br><span class="mut" style="font-size:.8rem">${r.desc||''} · ${(r.menu||[]).length} platos · ${(r.svc||[]).join(', ')}</span></div></div><div class="row" style="margin-top:6px"><button class="btn small ghost" onclick="adminEditBiz('${r.id}')">✏️ Editar</button><button class="btn small ghost" onclick="adminRename(${r.id})">Cambiar nombre</button><button class="btn small ${r.blocked?'ok':'warn'}" onclick="adminToggle(${r.id})">${r.blocked?'Desbloquear':'Bloquear'}</button></div></div>`).join('')||'<p class="mut">No hay negocios registrados.</p>';renderAdminBilling();};
+
+/* Traducciones de interfaz: el idioma se conserva en este dispositivo. */
+const FT_TRANSLATIONS={
+ en:{'Iniciar sesión':'Sign in','Cerrar sesión':'Log out','Mi perfil':'My profile','Activar avisos':'Enable alerts','Restaurantes cerca de ti':'Restaurants near you','Buscar restaurante o comida…':'Search restaurant or food…','Todas las categorías':'All categories','Mis pedidos':'My orders','Ocultar mi historial':'Hide my history','Aún no has hecho pedidos.':'You have not placed any orders yet.','Panel del dueño':'Owner dashboard','Modificar negocio':'Edit business','Pedidos entrantes':'Incoming orders','Mi menú':'My menu','Agregar plato':'Add dish','Panel del repartidor':'Courier dashboard','Pedidos disponibles':'Available orders','Mis entregas':'My deliveries','Panel del administrador':'Administrator dashboard','Crear cuenta de dueño o repartidor':'Create owner or courier account','Asignar un negocio existente a un dueño':'Assign an existing business to an owner','Todos los negocios':'All businesses','Crear / administrar negocios':'Create / manage businesses','Suscripciones y pagos de restaurantes':'Restaurant subscriptions and payments','Crear negocio':'Create business','Guardar negocio 💾':'Save business 💾','Guardar perfil':'Save profile','Cambiar contraseña':'Change password','Aceptar y preparar 🍳':'Accept and prepare 🍳','Marcar listo ✅':'Mark as ready ✅','Rechazar ✕':'Reject ✕','Ver detalle':'View details','Abierto':'Open','Cerrado':'Closed','Sin notificaciones.':'No notifications.','Fecha y hora para que el pedido esté listo':'Requested date and time','Programar pedido':'Schedule order','Lo antes posible':'As soon as possible','Crear tu cuenta':'Create your account','Nombre completo':'Full name','Nombre de usuario':'Username','Teléfono':'Phone','Dirección':'Address','Contraseña':'Password','Crear cuenta':'Create account','Verifica tu teléfono':'Verify your phone','Iniciar sesión':'Sign in','Entrar':'Log in','Tu próxima comida favorita está aquí':'Your next favourite meal is here','Descubre restaurantes, pide en minutos y sigue tu entrega.':'Discover restaurants, order in minutes and track your delivery.','Servicios separados por coma':'Services separated by commas','Nombre del negocio':'Business name','Descripción':'Description','Teléfono del negocio':'Business phone','WhatsApp del negocio':'Business WhatsApp','Dirección del negocio (opcional)':'Business address (optional)','Horarios semanales':'Weekly opening hours','Preparación (minutos)':'Preparation (minutes)','Trayecto delivery (minutos)':'Delivery travel time (minutes)','Negocio activo / disponible':'Business active / available','Guardar negocio':'Save business','Guardar':'Save','Cancelar':'Cancel','Sin horario semanal configurado':'No weekly hours configured','No encontramos restaurantes abiertos o coincidentes con esa búsqueda.':'No open restaurants or matches found.','El nombre del negocio es obligatorio.':'Business name is required.','Completa nombre, dirección y teléfono.':'Complete name, address and phone.','Los pedidos programados deben solicitarse con al menos 15 minutos de antelación.':'Scheduled orders must be placed at least 15 minutes in advance.','El negocio está cerrado. Programa el pedido para una hora de apertura.':'The business is closed. Schedule the order for an opening time.','El negocio aceptó tu pedido y comenzó a prepararlo.':'The restaurant accepted your order and started preparing it.','Tu pedido está listo.':'Your order is ready.','El negocio canceló tu pedido.':'The restaurant cancelled your order.','Al día':'Up to date','En período de gracia':'In grace period','Suspendido por impago':'Suspended for non-payment','Sin configurar':'Not configured','Configurar plan':'Set up plan','Modificar plan':'Edit plan','Registrar pago':'Record payment','Último pago':'Last payment','Cuota':'Fee','Vence':'Due','Gracia':'Grace','Abre':'Opens','Cierra':'Closes','Abre mañana':'Opens tomorrow','Disponible para entregas':'Available for deliveries','Activar GPS':'Enable GPS','Detener GPS':'Stop GPS','Mi ubicación y seguimiento':'My location and tracking','Ventas de hoy':'Today sales','Ventas del mes':'Monthly sales','Ventas acumuladas':'Total sales','Pedidos realizados':'Orders placed','Comisiones y ganancias':'Commissions and earnings','Ubicaciones de repartidores':'Courier locations','Actualizar GPS':'Refresh GPS','Crear cuenta de dueño o repartidor':'Create owner or courier account','Usuario o contraseña incorrectos.':'Incorrect username or password.','Cuenta bloqueada.':'Account blocked.','Pedido incompleto.':'Incomplete order.','Aceptar y preparar':'Accept and prepare','Marcar listo':'Mark ready','Rechazar':'Reject','Negocio actualizado y guardado.':'Business updated and saved.','Negocio creado. Ya puedes asignarle un dueño.':'Business created. You can now assign an owner.','Tono':'Tone','Probar sonido':'Test sound','Avisos de pedidos':'Order alerts','Entrega estimada':'Estimated delivery','Dueño asignado (solo administración)':'Assigned owner (administrator only)','Dirección del negocio (opcional)':'Business address (optional)','Solo la administración puede registrar nuevos negocios y asignarlos a un dueño.':'Only the administration can register new businesses and assign them to an owner.','Horarios semanales':'Weekly hours','Preparación (minutos)':'Preparation (minutes)','Trayecto delivery (minutos)':'Delivery travel time (minutes)','Deja vacío si ese día no abre.':'Leave blank if closed that day.','Debe haber al menos 15 minutos de antelación. La entrega a domicilio sumará el tiempo de trayecto.':'At least 15 minutes notice is required.','Confirmar pedido':'Confirm order','Ver carrito':'View cart','Datos de entrega':'Delivery details','Mi perfil':'My profile','Actualizar perfil':'Update profile','Mi ubicación y seguimiento':'My location and tracking','Comparte tu ubicación mientras estás conectado para actualizar tu posición de reparto en este dispositivo.':'Share your location while online to update your delivery position on this device.','Crea tu cuenta para hacer pedidos':'Create an account to place orders','Negocio bloqueado por el administrador':'Business blocked by administrator'},
+ fr:{'Iniciar sesión':'Se connecter','Cerrar sesión':'Déconnexion','Mi perfil':'Mon profil','Activar avisos':'Activer les alertes','Restaurantes cerca de ti':'Restaurants près de vous','Buscar restaurante o comida…':'Rechercher un restaurant ou un plat…','Todas las categorías':'Toutes les catégories','Mis pedidos':'Mes commandes','Ocultar mi historial':'Masquer mon historique','Aún no has hecho pedidos.':'Vous n’avez pas encore passé de commande.','Panel del dueño':'Espace restaurateur','Modificar negocio':'Modifier le commerce','Pedidos entrantes':'Commandes entrantes','Mi menú':'Mon menu','Agregar plato':'Ajouter un plat','Panel del repartidor':'Espace livreur','Pedidos disponibles':'Commandes disponibles','Mis entregas':'Mes livraisons','Panel del administrador':'Espace administrateur','Crear cuenta de dueño o repartidor':'Créer un compte restaurateur ou livreur','Asignar un negocio existente a un dueño':'Attribuer un commerce à un restaurateur','Todos los negocios':'Tous les commerces','Crear / administrar negocios':'Créer / gérer les commerces','Suscripciones y pagos de restaurantes':'Abonnements et paiements des restaurants','Crear negocio':'Créer un commerce','Guardar negocio 💾':'Enregistrer le commerce 💾','Guardar perfil':'Enregistrer le profil','Cambiar contraseña':'Changer le mot de passe','Aceptar y preparar 🍳':'Accepter et préparer 🍳','Marcar listo ✅':'Marquer comme prêt ✅','Rechazar ✕':'Refuser ✕','Ver detalle':'Voir le détail','Abierto':'Ouvert','Cerrado':'Fermé','Sin notificaciones.':'Aucune notification.','Fecha y hora para que el pedido esté listo':'Date et heure souhaitées','Programar pedido':'Programmer la commande','Lo antes posible':'Dès que possible','Crear tu cuenta':'Créer votre compte','Nombre completo':'Nom complet','Nombre de usuario':'Nom d’utilisateur','Teléfono':'Téléphone','Dirección':'Adresse','Contraseña':'Mot de passe','Crear cuenta':'Créer un compte','Verifica tu teléfono':'Vérifiez votre téléphone','Entrar':'Connexion','Tu próxima comida favorita está aquí':'Votre prochain plat préféré est ici','Descubre restaurantes, pide en minutos y sigue tu entrega.':'Découvrez des restaurants, commandez et suivez votre livraison.','Servicios separados por coma':'Services séparés par des virgules','Nombre del negocio':'Nom du commerce','Descripción':'Description','Teléfono del negocio':'Téléphone du commerce','WhatsApp del negocio':'WhatsApp du commerce','Dirección del negocio (opcional)':'Adresse du commerce (facultatif)','Horarios semanales':'Horaires hebdomadaires','Preparación (minutos)':'Préparation (minutes)','Trayecto delivery (minutos)':'Trajet de livraison (minutes)','Negocio activo / disponible':'Commerce actif / disponible','Guardar negocio':'Enregistrer le commerce','Guardar':'Enregistrer','Cancelar':'Annuler','Sin horario semanal configurado':'Aucun horaire hebdomadaire configuré','No encontramos restaurantes abiertos o coincidentes con esa búsqueda.':'Aucun restaurant ouvert ou résultat correspondant trouvé.','El nombre del negocio es obligatorio.':'Le nom du commerce est obligatoire.','Completa nombre, dirección y teléfono.':'Renseignez le nom, l’adresse et le téléphone.','Los pedidos programados deben solicitarse con al menos 15 minutos de antelación.':'Les commandes programmées doivent être passées au moins 15 minutes à l’avance.','El negocio está cerrado. Programa el pedido para una hora de apertura.':'Le commerce est fermé. Programmez la commande pendant les heures d’ouverture.','El negocio aceptó tu pedido y comenzó a prepararlo.':'Le restaurant a accepté votre commande et a commencé la préparation.','Tu pedido está listo.':'Votre commande est prête.','El negocio canceló tu pedido.':'Le restaurant a annulé votre commande.','Al día':'À jour','En período de gracia':'Période de grâce','Suspendido por impago':'Suspendu pour non-paiement','Sin configurar':'Non configuré','Configurar plan':'Configurer le forfait','Modificar plan':'Modifier le forfait','Registrar pago':'Enregistrer le paiement','Último pago':'Dernier paiement','Cuota':'Frais','Vence':'Échéance','Gracia':'Grâce','Disponible para entregas':'Disponible pour les livraisons','Activar GPS':'Activer le GPS','Detener GPS':'Arrêter le GPS','Mi ubicación y seguimiento':'Ma position et suivi','Ventas de hoy':'Ventes du jour','Ventas del mes':'Ventes du mois','Ventas acumuladas':'Ventes cumulées','Comisiones y ganancias':'Commissions et revenus','Ubicaciones de repartidores':'Positions des livreurs','Actualizar GPS':'Actualiser le GPS','Usuario o contraseña incorrectos.':'Nom d’utilisateur ou mot de passe incorrect.','Pedido incompleto.':'Commande incomplète.','Aceptar y preparar':'Accepter et préparer','Marcar listo':'Marquer comme prêt','Rechazar':'Refuser','Negocio actualizado y guardado.':'Commerce mis à jour et enregistré.','Negocio creado. Ya puedes asignarle un dueño.':'Commerce créé. Vous pouvez maintenant lui attribuer un propriétaire.','Tono':'Sonnerie','Probar sonido':'Tester le son','Avisos de pedidos':'Alertes de commandes','Entrega estimada':'Livraison estimée','Dueño asignado (solo administración)':'Propriétaire attribué (administration uniquement)','Dirección del negocio (opcional)':'Adresse du commerce (facultatif)','Solo la administración puede registrar nuevos negocios y asignarlos a un dueño.':'Seule l’administration peut enregistrer de nouveaux commerces et les attribuer à un propriétaire.','Horarios semanales':'Horaires hebdomadaires','Preparación (minutos)':'Préparation (minutes)','Trayecto delivery (minutos)':'Trajet de livraison (minutes)','Deja vacío si ese día no abre.':'Laissez vide si le commerce est fermé ce jour-là.','Debe haber al menos 15 minutos de antelación. La entrega a domicilio sumará el tiempo de trayecto.':'Un délai minimum de 15 minutes est requis.','Confirmar pedido':'Confirmer la commande','Ver carrito':'Voir le panier','Datos de entrega':'Informations de livraison','Mi perfil':'Mon profil','Actualizar perfil':'Mettre à jour le profil','Mi ubicación y seguimiento':'Ma position et suivi','Comparte tu ubicación mientras estás conectado para actualizar tu posición de reparto en este dispositivo.':'Partagez votre position lorsque vous êtes connecté pour actualiser votre position de livraison.','Crea tu cuenta para hacer pedidos':'Créez un compte pour passer commande','Negocio bloqueado por el administrador':'Commerce bloqué par l’administrateur'}
+};
+const foodTrackOriginalText=new WeakMap(),foodTrackOriginalAttrs=new WeakMap();
+function applyFoodTrackLanguage(){
+  const lang=localStorage.getItem('foodtrack_language')||'es';$('languageSelect').value=lang;document.documentElement.lang=lang;
+  const dict=FT_TRANSLATIONS[lang]||{};
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
+  while(node=walker.nextNode()){if(!foodTrackOriginalText.has(node))foodTrackOriginalText.set(node,node.nodeValue);let text=foodTrackOriginalText.get(node);for(const [es,tr] of Object.entries(dict))text=text.replaceAll(es,tr);if(text!==node.nodeValue)node.nodeValue=text;}
+  document.querySelectorAll('input[placeholder],textarea[placeholder],button[title]').forEach(el=>{let original=foodTrackOriginalAttrs.get(el);if(!original){original={placeholder:el.getAttribute('placeholder'),title:el.getAttribute('title')};foodTrackOriginalAttrs.set(el,original);}for(const attr of ['placeholder','title'])if(original[attr]!==null){let value=original[attr];for(const [es,tr] of Object.entries(dict))value=value.replaceAll(es,tr);if(el.getAttribute(attr)!==value)el.setAttribute(attr,value);}});
+}
+function setLanguage(lang){localStorage.setItem('foodtrack_language',['es','en','fr'].includes(lang)?lang:'es');applyFoodTrackLanguage();}
+const foodTrackLangObserver=new MutationObserver(()=>{if(!foodTrackLangObserver.busy){foodTrackLangObserver.busy=true;applyFoodTrackLanguage();foodTrackLangObserver.busy=false;}});
+foodTrackLangObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+applyFoodTrackLanguage();
+
+
+initRemote();
+setInterval(pollPrivateEvents,4000);
+// Sincroniza pedidos y paneles periódicamente para reflejar cambios de otros usuarios.
+setInterval(async()=>{if(!API_TOKEN)return;try{const d=await api('/api/state');if(Array.isArray(d.restaurants))restaurants=d.restaurants;if(Array.isArray(d.orders))orders=d.orders;if(Array.isArray(d.myDeliveries))myDeliveries=d.myDeliveries;if(Array.isArray(d.notifications))notifications=d.notifications;renderMyOrders();if(role==='cliente')renderRests();if(role==='dueno'){renderOwner();renderOwnerOrders()}if(role==='repartidor')renderRepartidor();if(role==='admin')renderAdmin()}catch(e){console.warn('Sincronización temporalmente no disponible',e)}},15000);
+</script>
+<button id="pwaBtn" onclick="installPWA()" style="display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:250;background:#222;color:#fff;border:none;padding:12px 26px;border-radius:30px;font-weight:bold;box-shadow:0 4px 14px rgba(0,0,0,.3)">⬇️ Instalar app</button>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(e){console.log(e)})}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;var b=document.getElementById('pwaBtn');if(b)b.style.display='block'});
+function installPWA(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null}else{alert('Para instalar: toca los 3 puntos (⋮) de Chrome → Instalar app / Agregar a pantalla principal')}}
+</script>
+
+<div id="dishLightbox" class="dish-lightbox" onclick="closeDishPhoto()"><button type="button" aria-label="Cerrar" onclick="event.stopPropagation();closeDishPhoto()">×</button><img id="dishLightboxImage" alt="Fotografía ampliada del plato" onclick="event.stopPropagation()"></div>
+</body>
+</html>

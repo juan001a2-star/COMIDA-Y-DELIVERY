@@ -1,0 +1,22 @@
+{
+  "name": "foodtrack-pro-render",
+  "version": "4.2.0",
+  "private": true,
+  "description": "FoodTrack Pro v4.2: alertas reforzadas, fotos completas, activación por fechas y códigos QR.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "web-push": "^3.6.7",
+    "qrcode": "^1.5.4"
+  }
+}

@@ -1,0 +1,24 @@
+FoodTrack Pro v4.2 — actualización incremental sobre v4.1
+
+Cambios incluidos:
+1. Personalización visual por restaurante: fondo, color de texto y color principal.
+   - El dueño modifica el diseño de su restaurante desde su panel.
+   - Administración puede modificar el diseño de cualquier restaurante.
+   - Los cambios se guardan en el objeto del restaurante dentro de app_state.
+2. Fotografías del menú compactas para mostrar más platos y ampliables al tocarlas.
+   - La imagen ampliada se cierra tocando fuera o el botón X.
+   - Las fotografías usan object-fit: contain para evitar recortes.
+3. Los pedidos nuevos guardan también la imagen del plato en cada línea de pedido,
+   junto con nombre, opción y precio, para conservar una referencia histórica.
+4. Se mantiene la validación del servidor para que el dueño solo modifique negocios
+   asignados a su cuenta; administración mantiene acceso global.
+5. Se conserva PostgreSQL, app_state, usuarios, pedidos, notificaciones, QR,
+   horarios, pagos, cuentas y demás funciones existentes de v4.1.
+
+Importante:
+- No se ejecutó ninguna migración destructiva ni se modificaron credenciales.
+- No se cambió DATABASE_URL ni JWT_SECRET.
+- El despliegue no se ha realizado desde este paquete. Primero hacer respaldo y
+  desplegar como actualización del servicio existente, conservando la DB actual.
+- La personalización implementada permite tres colores HEX. Texturas, imágenes de
+  fondo, tipografías y adornos avanzados quedan para una siguiente ampliación.
